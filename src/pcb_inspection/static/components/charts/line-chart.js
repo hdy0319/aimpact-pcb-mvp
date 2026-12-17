@@ -43,8 +43,8 @@ export function mountLineChart(container, data) {
     </svg>
     <div class="chart-line__hit" tabindex="0" role="img" aria-label="${escape(data.caption)} — 좌우 화살표로 날짜 이동" style="left:${PAD.left - 12 * unit}px;top:${PAD.top}px;width:${innerW + 24 * unit}px;height:${innerH}px"></div>
     <div class="chart-tooltip" hidden></div>
-    <table class="sr-only"><caption>${escape(data.caption)}</caption><thead><tr><th>날짜</th>${series.map(line => `<th>${escape(line.label)}</th>`).join('')}</tr></thead>
-      <tbody>${labels.map((label, index) => `<tr><th>${escape(label)}</th>${series.map(line => `<td>${line.values[index]}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    <div class="sr-only"><table><caption>${escape(data.caption)}</caption><thead><tr><th>날짜</th>${series.map(line => `<th>${escape(line.label)}</th>`).join('')}</tr></thead>
+      <tbody>${labels.map((label, index) => `<tr><th>${escape(label)}</th>${series.map(line => `<td>${line.values[index]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
   const hit = container.querySelector('.chart-line__hit');
   const cross = container.querySelector('.chart-line__cross');
