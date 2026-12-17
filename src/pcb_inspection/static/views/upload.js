@@ -1,7 +1,7 @@
 import {
   Badge, Button, Card, Dropzone, EmptyState, Section, Table, bindDropzone, escape, setDropzoneSummary, showToast,
 } from '../components/ui/index.js';
-import {api, badgeVariant, config, displayDate, labels, loadItems, percent, route, state, typeNames} from '../store.js';
+import {api, badgeVariant, confidence, config, displayDate, labels, loadItems, route, state, typeNames} from '../store.js';
 
 // 이미지 업로드: run the model on images picked here and follow each file's progress.
 // YOLO mode takes many single images; 기준 영상 비교 mode takes one 검사 영상 + 기준 영상 pair at a time.
@@ -38,7 +38,7 @@ function renderQueue() {
     const result = entry.result;
     const detail = entry.status === 'error' ? `<span class="upload-item__error">${escape(entry.error)}</span>`
       : result ? `<span class="upload-item__result">${Badge({label: labels[result.ai_result], variant: badgeVariant(result.ai_result), size: 'sm'})}
-          <span>${typeNames(result.ai_types)}</span><small>점수 ${percent(result.score)}${result.ms === null ? '' : ` · ${result.ms.toFixed(0)} ms`}</small></span>`
+          <span>${typeNames(result.ai_types)}</span><small>신뢰도 ${confidence(result.score)}${result.ms === null ? '' : ` · ${result.ms.toFixed(0)} ms`}</small></span>`
       : `<span class="upload-item__result muted small">${entry.status === 'running' ? '모델이 영상을 분석하고 있습니다.' : '검사 시작을 누르면 분석합니다.'}</span>`;
     const action = result ? Button({label: '열기', variant: 'secondary', size: 'sm', iconAfter: 'chevron-right', attrs: {'data-action': 'open-item', 'data-id': result.id}})
       : Button({label: '목록에서 빼기', icon: 'trash', iconOnly: true, variant: 'ghost', size: 'sm', disabled: entry.status === 'running', attrs: {'data-remove': entry.key}});
@@ -117,7 +117,7 @@ function renderRecent() {
     <td><button type="button" class="record-link" data-action="open-item" data-id="${item.id}">${escape(item.image_file)}</button><small>${escape(item.external_id)}</small></td>
     <td>${displayDate(item.inspected_at)}</td>
     <td>${Badge({label: labels[item.ai_result], variant: badgeVariant(item.ai_result), size: 'sm'})}</td>
-    <td>${typeNames(item.ai_types)}</td><td class="is-end">${percent(item.score)}</td>
+    <td>${typeNames(item.ai_types)}</td><td class="is-end">${confidence(item.score)}</td>
     <td>${item.final_result ? Badge({label: `최종 ${labels[item.final_result]}`, variant: badgeVariant(item.final_result), size: 'sm'}) : Badge({label: '검토 대기', variant: 'neutral', size: 'sm'})}</td></tr>`);
   $('#upload-recent').innerHTML = Section({title: '최근 업로드 검사', subtitle: '이 화면에서 직접 올린 영상', more: {href: '#history', label: '검사 결과 전체'}, variant: 'flush',
     body: Table({variant: 'compact', rows, empty: '아직 직접 올린 검사 영상이 없습니다.', caption: '최근 업로드 검사',

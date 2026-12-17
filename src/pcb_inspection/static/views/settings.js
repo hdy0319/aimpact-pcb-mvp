@@ -6,10 +6,10 @@ import {percent, state} from '../store.js';
 const $ = selector => document.querySelector(selector);
 
 export function renderSettings() {
-  $('#view-settings').innerHTML = `<div class="settings-grid">${Section({title: '담당자 확인 기준', subtitle: '이 브라우저에 저장됩니다.', body: `
+  $('#view-settings').innerHTML = `<div class="settings-grid">${Section({title: '재검토 기준', subtitle: '이 브라우저에 저장됩니다.', body: `
     <div class="cutoff">
-      ${Field({label: '낮은 점수 기준', control: `<output id="cutoff-value" for="cutoff">${percent(state.cutoff)}</output>${Input({id: 'cutoff', type: 'range', min: 30, max: 95, value: Math.round(state.cutoff * 100)})}`,
-        hint: '점수가 이 값보다 낮거나 점수가 없는 미검토 건을 확인 필수(재검토)로 표시합니다.'})}
+      ${Field({label: 'AI 신뢰도 기준', control: `<output id="cutoff-value" for="cutoff">${percent(state.cutoff)}</output>${Input({id: 'cutoff', type: 'range', min: 30, max: 95, value: Math.round(state.cutoff * 100)})}`,
+        hint: 'AI 신뢰도가 이 값보다 낮거나 신뢰도가 없는 미검토 건을 재검토 필요로 분류합니다.'})}
     </div>`})}</div>`;
 }
 

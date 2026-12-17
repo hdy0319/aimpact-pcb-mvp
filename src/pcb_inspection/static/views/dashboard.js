@@ -3,7 +3,7 @@ import {BarList} from '../components/charts/bar-list.js';
 import {Donut} from '../components/charts/donut.js';
 import {LineLegend, mountLineChart} from '../components/charts/line-chart.js';
 import {
-  api, badgeVariant, currentTypes, dayOf, filterBounds, filteredItems, percent, percent1, route, shiftDay, shortDateTime,
+  api, badgeVariant, confidence, currentTypes, dayOf, filterBounds, filteredItems, percent1, route, shiftDay, shortDateTime,
   state, status, statusLabels, typeColor,
 } from '../store.js';
 
@@ -66,8 +66,8 @@ function kpiCards(items) {
       sub: `${share(all.NG)} · 불량 확정 ${all.confirmedNg}건`, delta: {...dayChange(today.NG, yesterday.NG, false), period}}),
     StatCard({label: '재검토 필요', value: all.WAIT.toLocaleString(), unit: '건', icon: 'alert', tone: 'amber',
       sub: `${share(all.WAIT)} · 검토 대기 ${all.pending}건`, delta: {...dayChange(today.WAIT, yesterday.WAIT, false), period}}),
-    StatCard({label: 'AI·담당자 일치율', value: all.comparable ? percent1(all.agree / all.comparable).replace('%', '') : '—', unit: all.comparable ? '%' : '', icon: 'target', tone: 'violet',
-      sub: `정상·불량 일치 ${all.agree}/${all.comparable}건`, delta: {...rateDelta, period}}),
+    StatCard({label: 'AI 평균 정확도', value: all.comparable ? percent1(all.agree / all.comparable).replace('%', '') : '—', unit: all.comparable ? '%' : '', icon: 'target', tone: 'violet',
+      sub: `담당자 최종판정 기준 ${all.agree}/${all.comparable}건 일치`, delta: {...rateDelta, period}}),
   ].join('');
 }
 
@@ -80,7 +80,7 @@ function recentCard(item) {
       <span class="recent-card__frame"><span class="recent-card__plate" style="--ratio:${item.width} / ${item.height};--image-width:${item.width / item.height * 100}cqh">
         <img loading="lazy" alt="" src="${route(item.id)}/image/test"><span class="recent-card__marks" data-marks="${item.id}"></span></span></span>
       <span class="recent-card__meta"><strong>${escape(item.external_id)}</strong><span>${shortDateTime(item.inspected_at)}</span>
-        <span>신뢰도 <b>${percent(item.score)}</b></span></span>`});
+        <span>신뢰도 <b>${confidence(item.score)}</b></span></span>`});
 }
 
 /** Draw the top detections on each recent card once its detail arrives (cached per record). */
@@ -117,14 +117,14 @@ function distribution(totals) {
     footer: `<tr><td>합계</td><td class="is-end">${totals.sum}</td><td class="is-end">100%</td></tr>`});
   return Section({title: '불량 유형별 분포', subtitle: `최종판정 불량 ${totals.confirmed}건 · 복수 유형 집계`, more: {href: '#analytics'}, className: 'dash-distribution',
     state: totals.sum ? 'ready' : 'empty', emptyMessage: '선택한 기간에 확정된 불량이 없습니다.',
-    body: `<div class="distribution">${Donut({segments: slices, centerLabel: '불량 유형', centerValue: totals.sum.toLocaleString(), centerUnit: '건', label: '불량 유형별 분포'})}${legend}</div>`});
+    body: `<div class="distribution">${Donut({segments: slices, centerLabel: '불량 건수', centerValue: totals.sum.toLocaleString(), centerUnit: '건', label: '불량 유형별 분포'})}${legend}</div>`});
 }
 
 function topFive(totals) {
   const top = totals.rows.filter(row => row.value > 0).sort((a, b) => b.value - a.value || a.key - b.key).slice(0, 5)
     .map(row => ({...row, share: percent1(row.value / totals.sum)}));
   return Section({title: '불량 유형 TOP 5', subtitle: '최종판정 기준', more: {href: '#analytics'}, state: top.length ? 'ready' : 'empty', emptyMessage: '확정된 불량유형이 없습니다.',
-    body: `${BarList({rows: top, ranked: true, showShare: true, label: '불량 유형 상위 5개'})}<div class="bars-total"><span>합계</span><b>${totals.sum}</b><span>100%</span></div>`});
+    body: `<div class="bars-head"><span>순위</span><span>불량 유형</span><span>건수</span><span>비율</span></div>${BarList({rows: top, ranked: true, showShare: true, label: '불량 유형 상위 5개'})}<div class="bars-total"><span>합계</span><b>${totals.sum}</b><span>100%</span></div>`});
 }
 
 function trendData(items) {
@@ -143,7 +143,7 @@ function recentTable(items) {
     const kinds = currentTypes(item);
     const label = key === 'NG' && kinds.length ? `불량(${state.classes[kinds[0]]}${kinds.length > 1 ? ` 외 ${kinds.length - 1}` : ''})` : statusLabels[key];
     return `<tr><td><button type="button" class="record-link" data-action="open-item" data-id="${item.id}">${escape(item.external_id)}</button></td>
-      <td>${escape(item.product)}</td><td>${shortDateTime(item.inspected_at)}</td><td>${Badge({label, variant: badgeVariant(key), size: 'sm'})}</td><td class="is-end">${percent(item.score)}</td></tr>`;
+      <td>${escape(item.product)}</td><td>${shortDateTime(item.inspected_at)}</td><td>${Badge({label, variant: badgeVariant(key), size: 'sm'})}</td><td class="is-end">${confidence(item.score)}</td></tr>`;
   });
   return Table({variant: 'compact', rows, empty: '검사 기록이 없습니다.', caption: '최근 검사 내역',
     columns: [{label: '검사 ID'}, {label: '제품'}, {label: '검사 일시'}, {label: '판정 결과'}, {label: 'AI 신뢰도', align: 'end'}]});
@@ -151,7 +151,7 @@ function recentTable(items) {
 
 function renderLoading(root) {
   const loading = title => Section({title, state: 'loading'});
-  root.innerHTML = `<div class="dash-kpis">${['총 검사 건수', '정상 판정', '불량 판정', '재검토 필요', 'AI·담당자 일치율'].map(label => StatCard({label, state: 'loading'})).join('')}</div>
+  root.innerHTML = `<div class="dash-kpis">${['총 검사 건수', '정상 판정', '불량 판정', '재검토 필요', 'AI 평균 정확도'].map(label => StatCard({label, state: 'loading'})).join('')}</div>
     <div class="dash-row dash-row--main">${loading('최근 검사 결과')}${loading('불량 유형별 분포')}</div>
     <div class="dash-row dash-row--detail">${loading('검사 결과 추이')}${loading('불량 유형 TOP 5')}${loading('최근 검사 내역')}</div>`;
 }

@@ -37,6 +37,7 @@ export const badgeVariant = result => result === 'OK' ? 'ok' : result === 'NG' ?
 
 export const percent = value => value === null || value === undefined ? '—' : `${Math.round(value * 100)}%`;
 export const percent1 = value => `${(value * 100).toFixed(1)}%`;
+export const confidence = value => value === null || value === undefined ? '—' : percent1(value);
 export const displayDate = value => escape(value ? value.replace('T', ' ').slice(0, 16) : '—');
 export const shortDateTime = value => escape(value ? value.replace('T', ' ').slice(5, 16) : '—');
 export const dayOf = item => item.inspected_at.slice(0, 10);

@@ -12,13 +12,13 @@ import {bindWorkbench, openItem, renderQueue, renderReview, renderWorkbench, sel
 const $ = selector => document.querySelector(selector);
 
 const views = {
-  dashboard: {title: 'AI 기반 PCB 외관불량 판정 대시보드', description: 'AI 기반 비전검사 및 검사데이터 정형화 MVP', filters: true, render: renderDashboard},
+  dashboard: {title: 'AI 기반 반도체·전자부품 외관불량 판정 대시보드', description: 'AI 기반 비전검사 및 검사데이터 정형화 MVP', filters: true, render: renderDashboard},
   workbench: {title: '검사 관리', description: 'PCB 검사 영상에서 결함 위치와 유형을 검토하고 최종판정을 기록합니다.', render: renderWorkbench},
   upload: {title: '이미지 업로드', description: 'PCB 검사 영상을 올려 AI 검사를 바로 실행하고 결과를 확인합니다.', render: renderUpload, hideActions: true},
   history: {title: '검사 결과', description: '제품, 기간, 불량유형으로 검색하고 조회 결과를 엑셀로 내려받습니다.', render: renderHistory},
   analytics: {title: '통계 분석', description: '최종판정을 기준으로 유형별 발생 건수와 반복되는 불량을 확인합니다.', filters: true, render: renderAnalytics},
   data: {title: '데이터 관리', description: '협력사 검사 기록과 영상을 가져오고, 데이터 현황과 저장된 열 매핑을 관리합니다.', render: renderData, hideActions: true},
-  settings: {title: '설정', description: '담당자 확인이 필요한 검사 건의 기준을 정합니다.', render: renderSettings},
+  settings: {title: '설정', description: '재검토가 필요한 검사 건의 기준을 정합니다.', render: renderSettings},
 };
 
 const navItems = () => [
@@ -38,7 +38,7 @@ const healthRow = (label, value) => ({label, state: value === null ? 'warn' : va
 function renderSidebar() {
   $('#sidebar').innerHTML = Sidebar({
     brand: 'AIMPACT', subtitle: 'PCB 품질검사 시스템', items: navItems(), active: state.view,
-    status: [healthRow('AI 모델 상태', state.health.server === false ? false : Boolean(config.modelVersion)), healthRow('데이터베이스', state.health.database), healthRow('서버 상태', state.health.server)],
+    status: [healthRow('AI 모델 상태', state.health.server === false ? false : Boolean(config.modelVersion)), healthRow('데이터베이스', state.health.database), healthRow('저장소', state.health.database), healthRow('서버 상태', state.health.server)],
     note: '<strong>로컬 PoC</strong>AOI 후 최종판정 보조 · 기록은 이 PC에 저장',
   });
 }
@@ -57,8 +57,8 @@ function renderHeader() {
 
 function renderFooter() {
   $('#app-footer').innerHTML = Footer({
-    start: '© 2026 AIMPACT PCB 품질검사 · DeepPCB 연구용 데이터',
-    end: `버전 ${config.appVersion || '—'} · 모델 ${config.modelVersion || '—'}`,
+    start: '© 2026 AIMPACT Quality Inspection System. All rights reserved.',
+    end: `버전 ${config.appVersion || '—'}`,
   });
 }
 

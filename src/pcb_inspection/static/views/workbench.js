@@ -2,7 +2,7 @@ import {
   Badge, Button, Card, Chip, Choice, EmptyState, Field, Input, Section, Tabs, Textarea, escape, setButtonLoading, showToast,
 } from '../components/ui/index.js';
 import {
-  api, badgeVariant, defectClasses, displayDate, isDetector, labels, loadItems, needsReview, percent, route, state, status, typeNames,
+  api, badgeVariant, confidence, defectClasses, displayDate, isDetector, labels, loadItems, needsReview, percent, route, state, status, typeNames,
 } from '../store.js';
 import {forgetDetail} from './dashboard.js';
 
@@ -26,7 +26,7 @@ export function renderQueue() {
   $('#queue').innerHTML = Section({title: '검사 대기열', meta: `${rows.length}건`, variant: 'flush', className: 'queue-section ui-section--divided',
     body: `<div class="queue-filters">${tabs}</div><div class="queue-items">${rows.map(item => {
       const key = status(item);
-      const caption = item.final_result ? '완료' : key === 'WAIT' ? '확인 필수' : labels[item.ai_result];
+      const caption = item.final_result ? '완료' : key === 'WAIT' ? '재검토' : labels[item.ai_result];
       return `<button class="queue-row" type="button" data-id="${item.id}" aria-pressed="${state.selected === item.id}">
         <span class="thumb"><img loading="lazy" alt="" src="${route(item.id)}/image/test"></span>
         <span class="queue-text"><strong>${escape(item.product)}</strong><small>${escape(item.external_id)}</small><small>${escape(item.supplier)}</small></span>
@@ -91,10 +91,10 @@ export function renderReview() {
     $('#review').innerHTML = Section({title: '판정 검토', body: EmptyState({message: '선택된 검사 기록이 없습니다.'})});
     return;
   }
-  const scoreHelp = item.ai_result === 'WAIT' ? '정렬된 기준 영상 필요' : item.score === null ? '검출 결과 없음' : `모델 점수 ${percent(item.score)}`;
+  const scoreHelp = item.ai_result === 'WAIT' ? '정렬된 기준 영상 필요' : item.score === null ? '검출 결과 없음' : `AI 신뢰도 ${confidence(item.score)}`;
   const startingResult = item.final_result || (item.ai_result === 'WAIT' ? '' : item.ai_result);
   const chosen = item.final_types || item.ai_types;
-  const progress = item.final_result ? Badge({label: '검토 완료', variant: 'info'}) : Badge({label: needsReview(item) ? '확인 필수' : '검토 대기', variant: 'wait'});
+  const progress = item.final_result ? Badge({label: '검토 완료', variant: 'info'}) : Badge({label: needsReview(item) ? '재검토 필요' : '검토 대기', variant: 'wait'});
   const aiCard = Card({variant: 'muted', padding: 'sm', className: 'ai-card', body: `
     <div class="ai-card__head"><h3>${isDetector(item) ? 'YOLO 판정 초안' : 'AI 판정 초안'}</h3>${Badge({label: labels[item.ai_result], variant: badgeVariant(item.ai_result)})}</div>
     <strong>${typeNames(item.ai_types)}</strong><div class="muted small">${scoreHelp}${item.ms === null ? '' : ` · CPU ${item.ms.toFixed(1)} ms`}</div>`});

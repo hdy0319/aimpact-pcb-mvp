@@ -1,5 +1,5 @@
 import {Badge, Button, Field, Input, Section, Select, Table, EmptyState, escape} from '../components/ui/index.js';
-import {badgeVariant, dayOf, defectClasses, displayDate, labels, percent, state, typeNames} from '../store.js';
+import {badgeVariant, confidence, dayOf, defectClasses, displayDate, labels, state, typeNames} from '../store.js';
 
 // 검사 결과: filterable record table + Excel export (the former 검사 이력).
 
@@ -34,7 +34,7 @@ function historyRows() {
       <td><button type="button" class="record-link" data-action="open-item" data-id="${item.id}">${escape(item.external_id)}</button><small>${escape(item.product)}</small></td>
       <td>${escape(item.supplier)}</td><td>${displayDate(item.inspected_at)}</td>
       <td>${Badge({label: labels[item.ai_result], variant: badgeVariant(item.ai_result), size: 'sm'})}</td>
-      <td class="is-end">${percent(item.score)}</td>
+      <td class="is-end">${confidence(item.score)}</td>
       <td>${item.final_result ? Badge({label: labels[item.final_result], variant: badgeVariant(item.final_result), size: 'sm'}) : Badge({label: '검토 대기', variant: 'neutral', size: 'sm'})}</td>
       <td>${typeNames(item.final_types)}</td><td>${escape(item.reviewer || '—')}</td></tr>`).join('')
     || EmptyState({variant: 'row', colspan: columns.length, message: '조건에 맞는 검사 기록이 없습니다.'});
