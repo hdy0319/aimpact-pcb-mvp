@@ -1,0 +1,192 @@
+import {
+  Badge, Button, Card, Chip, Choice, EmptyState, Field, Input, Section, Tabs, Textarea, escape, setButtonLoading, showToast,
+} from '../components/ui/index.js';
+import {
+  api, badgeVariant, defectClasses, displayDate, isDetector, labels, loadItems, needsReview, percent, route, state, status, typeNames,
+} from '../store.js';
+import {forgetDetail} from './dashboard.js';
+
+// 검사 관리: queue | image viewer | review form — the former 검사 작업대.
+
+const $ = selector => document.querySelector(selector);
+
+function queueItems() {
+  if (state.queue === 'pending') return state.items.filter(item => !item.final_result);
+  if (state.queue === 'done') return state.items.filter(item => item.final_result);
+  return state.items;
+}
+
+export function renderQueue() {
+  const rows = queueItems();
+  const done = state.items.filter(item => item.final_result).length;
+  const tabs = Tabs({name: 'queue', value: state.queue, size: 'sm', label: '검토 상태', items: [
+    {value: 'all', label: '전체', count: state.items.length},
+    {value: 'pending', label: '대기', count: state.items.length - done},
+    {value: 'done', label: '완료', count: done}]});
+  $('#queue').innerHTML = Section({title: '검사 대기열', meta: `${rows.length}건`, variant: 'flush', className: 'queue-section ui-section--divided',
+    body: `<div class="queue-filters">${tabs}</div><div class="queue-items">${rows.map(item => {
+      const key = status(item);
+      const caption = item.final_result ? '완료' : key === 'WAIT' ? '확인 필수' : labels[item.ai_result];
+      return `<button class="queue-row" type="button" data-id="${item.id}" aria-pressed="${state.selected === item.id}">
+        <span class="thumb"><img loading="lazy" alt="" src="${route(item.id)}/image/test"></span>
+        <span class="queue-text"><strong>${escape(item.product)}</strong><small>${escape(item.external_id)}</small><small>${escape(item.supplier)}</small></span>
+        ${Badge({label: caption, variant: badgeVariant(key), size: 'sm'})}</button>`;
+    }).join('') || EmptyState({message: '표시할 검사 기록이 없습니다.'})}</div>`});
+}
+
+function boxStyle(item, [x1, y1, x2, y2]) {
+  return `left:${100 * x1 / item.width}%;top:${100 * y1 / item.height}%;width:${100 * (x2 - x1) / item.width}%;height:${100 * (y2 - y1) / item.height}%`;
+}
+
+function plate(item, variant, overlay = false) {
+  const region = Number.isInteger(state.focus) ? item.signals[state.focus]?.box : null;
+  const anchor = region ? [(region[0] + region[2]) / 2 / item.width, (region[1] + region[3]) / 2 / item.height] : [.5, .5];
+  const transform = `transform:scale(${state.zoom});transform-origin:${anchor[0] * 100}% ${anchor[1] * 100}%`;
+  const showDetection = variant === 'test' && !overlay && isDetector(item) && state.showBoxes;
+  const detections = showDetection ? item.signals.slice(0, 20).map((signal, index) => {
+    if (region && state.focus !== index) return '';
+    const label = `${state.classes[signal.type]} ${percent(signal.score)}`;
+    const y = signal.box[1] / item.height;
+    const x = signal.box[0] / item.width;
+    return `<button type="button" class="detection-box${y < .08 ? ' inset-label' : ''}${x > .78 ? ' right-label' : ''}" data-signal="${index}" style="${boxStyle(item, signal.box)}" aria-label="${escape(label)} 확대">${state.zoom === 1 ? `<span>${escape(label)}</span>` : ''}</button>`;
+  }).join('') : '';
+  const marker = region && !showDetection ? `<i class="focus-mark" style="${boxStyle(item, region)}"></i>` : '';
+  const title = variant === 'test' ? '검사 영상' : '기준 영상';
+  const style = `--ratio:${item.width} / ${item.height};--image-width:${item.width / item.height * 100}cqh`;
+  return `<figure class="capture"><div class="plate-holder"><div class="plate" style="${style}"><div class="plate-layer" style="${transform}">
+    <img src="${route(item.id)}/image/${variant}" alt="PCB ${title}" draggable="false">
+    ${overlay ? `<img class="overlay" src="${route(item.id)}/difference" alt="" draggable="false">` : ''}${detections}${marker}
+    </div></div></div><figcaption>${title}${overlay ? ' · 이진 차이' : ''}</figcaption></figure>`;
+}
+
+export function renderViewer() {
+  const item = state.item;
+  if (!item) {
+    $('#viewer').innerHTML = Section({title: '영상 검토', body: EmptyState({message: '검사 대기열에서 영상을 선택하세요.', icon: 'image'})});
+    return;
+  }
+  const paired = state.mode === 'compare';
+  const source = item.data_source.startsWith('DeepPCB') ? (item.external_id.endsWith('-CTRL') ? 'DeepPCB · 정상 대조군' : 'DeepPCB · 연구 샘플') : item.data_source;
+  const selected = Number.isInteger(state.focus) ? item.signals[state.focus] : null;
+  const modes = Tabs({name: 'mode', variant: 'segment', value: state.mode, label: '영상 보기', items: [
+    {value: 'inspect', label: '검사 영상'},
+    {value: 'compare', label: '나란히 비교', disabled: !item.reference_file},
+    {value: 'difference', label: '차이 보기', disabled: !item.reference_file}]});
+  const tools = `${isDetector(item) ? Button({label: '탐지 박스', icon: 'boxes', variant: 'ghost', size: 'sm', pressed: state.showBoxes, disabled: state.mode === 'difference', attrs: {'data-boxes': ''}}) : ''}
+    ${Button({label: `${state.zoom}×`, icon: 'zoom', variant: 'secondary', size: 'sm', attrs: {'data-zoom': '', 'aria-label': `확대 ${state.zoom}배, 눌러서 전환`}})}`;
+  const signals = item.signals.length
+    ? `<div class="signal-list">${item.signals.slice(0, 20).map((signal, index) => Chip({label: state.classes[signal.type], value: percent(signal.score), icon: 'crosshair', tone: 'detect', pressed: state.focus === index, attrs: {'data-signal': index}})).join('')}</div>${item.signals.length > 20 ? '<p class="muted small">점수 상위 20곳 표시</p>' : ''}`
+    : EmptyState({variant: 'inline', message: item.ai_result === 'WAIT' ? '기준 영상이 없어 후보를 계산하지 않았습니다.' : '검출된 후보가 없습니다.'});
+  $('#viewer').innerHTML = Section({title: item.product, subtitle: `${escape(item.external_id)} · ${displayDate(item.inspected_at)}`, variant: 'flush', className: 'viewer-section ui-section--divided',
+    actions: Badge({label: source, variant: 'neutral'}),
+    body: `<div class="viewer-toolbar">${modes}<div class="viewer-actions">${tools}</div></div>
+      <div class="imaging ${paired ? 'paired' : ''}">${plate(item, 'test', state.mode === 'difference')}${paired ? plate(item, 'reference') : ''}</div>
+      <div class="viewer-foot"><span>${item.width} × ${item.height} px${item.roi ? ' · ROI 지정' : ''}</span><span>${selected ? `선택 위치 (${selected.box[0]}, ${selected.box[1]}) px` : '후보를 선택해 확대'}</span></div>
+      <div class="signals"><div class="signals-head"><h3>${isDetector(item) ? 'YOLO 검출 결과' : '모델 후보'}</h3><span class="muted">${item.signals.length}곳</span></div>${signals}</div>`});
+}
+
+export function renderReview() {
+  const item = state.item;
+  if (!item) {
+    $('#review').innerHTML = Section({title: '판정 검토', body: EmptyState({message: '선택된 검사 기록이 없습니다.'})});
+    return;
+  }
+  const scoreHelp = item.ai_result === 'WAIT' ? '정렬된 기준 영상 필요' : item.score === null ? '검출 결과 없음' : `모델 점수 ${percent(item.score)}`;
+  const startingResult = item.final_result || (item.ai_result === 'WAIT' ? '' : item.ai_result);
+  const chosen = item.final_types || item.ai_types;
+  const progress = item.final_result ? Badge({label: '검토 완료', variant: 'info'}) : Badge({label: needsReview(item) ? '확인 필수' : '검토 대기', variant: 'wait'});
+  const aiCard = Card({variant: 'muted', padding: 'sm', className: 'ai-card', body: `
+    <div class="ai-card__head"><h3>${isDetector(item) ? 'YOLO 판정 초안' : 'AI 판정 초안'}</h3>${Badge({label: labels[item.ai_result], variant: badgeVariant(item.ai_result)})}</div>
+    <strong>${typeNames(item.ai_types)}</strong><div class="muted small">${scoreHelp}${item.ms === null ? '' : ` · CPU ${item.ms.toFixed(1)} ms`}</div>`});
+  const history = item.history.length ? `<details class="audit"><summary>판정 이력 ${item.history.length}건</summary><ul>${item.history.map(entry =>
+    `<li><b>${entry.revision}차 · ${labels[entry.result]} · ${escape(entry.reviewer)}</b><br><span>${displayDate(entry.created_at)} UTC</span>${entry.note ? `<p>${escape(entry.note)}</p>` : ''}</li>`).join('')}</ul></details>` : '';
+  $('#review').innerHTML = Section({title: '판정 검토', actions: progress, className: 'review-section ui-section--divided', body: `
+    ${aiCard}
+    <dl class="facts"><div><dt>협력사 판정</dt><dd>${escape(labels[item.reported_result] || item.reported_result || '—')}${item.reported_type ? ` · ${escape(item.reported_type)}` : ''}</dd></div>
+      <div><dt>협력사 · 로트</dt><dd>${escape(item.supplier)} · ${escape(item.batch || '—')}</dd></div></dl>
+    <form id="review-form" class="review-form">
+      <fieldset><legend>담당자 최종판정</legend><div class="decision">
+        ${Choice({type: 'radio', name: 'result', value: 'OK', label: '정상', checked: startingResult === 'OK', required: true, variant: 'tile', tone: 'ok'})}
+        ${Choice({type: 'radio', name: 'result', value: 'NG', label: '불량', checked: startingResult === 'NG', required: true, variant: 'tile', tone: 'ng'})}</div></fieldset>
+      <fieldset id="review-types" ${startingResult !== 'NG' ? 'hidden disabled' : ''}><legend>불량유형</legend><div class="type-choices">${defectClasses().map(([id, name]) =>
+        Choice({name: 'kind', value: id, label: name, checked: chosen.includes(id)})).join('')}</div></fieldset>
+      ${Field({label: '담당자', required: true, control: Input({name: 'reviewer', placeholder: '담당자 이름', value: item.reviewer === '데모 담당자' ? '' : item.reviewer || '', required: true, maxlength: 60})})}
+      ${Field({label: '검토 메모', optional: true, control: Textarea({name: 'note', rows: 2, maxlength: 500, placeholder: '영상에서 확인한 근거를 기록하세요', value: item.note === '공개 라벨 기반 시연용 검토 기록' ? '' : item.note || ''})})}
+      ${Button({label: '최종판정 저장', variant: 'primary', type: 'submit', block: true})}
+    </form>${history}`});
+}
+
+export async function selectItem(id) {
+  state.selected = id;
+  renderQueue();
+  if (!id) { state.item = null; renderViewer(); renderReview(); return; }
+  try {
+    const item = await api(route(id));
+    if (state.selected !== id) return;
+    state.item = item;
+    state.mode = item.reference_file && !isDetector(item) ? 'difference' : 'inspect';
+    state.focus = null;
+    state.zoom = 1;
+    state.showBoxes = true;
+    renderViewer(); renderReview();
+  } catch (error) { showToast(error.message, {tone: 'danger'}); }
+}
+
+/** Jump from any page to one record in 검사 관리. */
+export async function openItem(id) {
+  state.queue = 'all';
+  if (location.hash !== '#workbench') location.hash = 'workbench';
+  await selectItem(id);
+}
+
+export function renderWorkbench() {
+  renderQueue(); renderViewer(); renderReview();
+}
+
+export function bindWorkbench() {
+  $('#queue').addEventListener('click', event => {
+    const tab = event.target.closest('[data-tab="queue"]');
+    if (tab) {
+      state.queue = tab.dataset.value;
+      renderQueue();
+      const rows = queueItems();
+      if (!rows.some(item => item.id === state.selected)) selectItem(rows[0]?.id);
+      return;
+    }
+    const row = event.target.closest('[data-id]');
+    if (row) selectItem(Number(row.dataset.id));
+  });
+  $('#viewer').addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || !state.item) return;
+    if (button.dataset.tab === 'mode') { state.mode = button.dataset.value; state.focus = null; state.zoom = 1; }
+    if ('boxes' in button.dataset) { state.showBoxes = !state.showBoxes; state.focus = null; state.zoom = 1; }
+    if ('zoom' in button.dataset) { if (state.zoom === 3) state.focus = null; state.zoom = state.zoom === 1 ? 2 : state.zoom === 2 ? 3 : 1; }
+    if ('signal' in button.dataset) { state.focus = Number(button.dataset.signal); state.zoom = 3; }
+    renderViewer();
+  });
+  $('#review').addEventListener('change', event => {
+    if (event.target.name !== 'result') return;
+    const show = event.target.value === 'NG';
+    $('#review-types').hidden = !show;
+    $('#review-types').disabled = !show;
+  });
+  $('#review').addEventListener('submit', async event => {
+    if (event.target.id !== 'review-form' || !state.item) return;
+    event.preventDefault();
+    const data = new FormData(event.target), submit = event.submitter;
+    const itemId = state.item.id;
+    setButtonLoading(submit, true, '저장 중…');
+    try {
+      const updated = await api(`${route(itemId)}/review`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
+        result: data.get('result'), types: data.getAll('kind').map(Number), reviewer: data.get('reviewer'), note: data.get('note'), revision: state.item.revision || 0,
+      })});
+      forgetDetail(itemId);
+      if (state.selected === itemId) { state.item = updated; renderReview(); }
+      await loadItems();
+      if (state.queue === 'pending' && state.selected === itemId) await selectItem(queueItems()[0]?.id);
+      showToast('최종판정이 저장되었습니다.');
+    } catch (error) { showToast(error.message, {tone: 'danger'}); }
+    finally { if (submit.isConnected) setButtonLoading(submit, false, '최종판정 저장'); }
+  });
+}

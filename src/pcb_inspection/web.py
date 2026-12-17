@@ -4,8 +4,10 @@ import csv
 import hashlib
 import json
 import sqlite3
+import tomllib
 from datetime import datetime, timedelta, timezone
 from functools import partial
+from importlib.metadata import PackageNotFoundError, version
 from io import BytesIO, StringIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -164,21 +166,31 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
         if load_demo:
             seed(assets, artifact)
 
+    try:
+        app_version = version("aimpact-pcb-mvp")
+    except PackageNotFoundError:
+        pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
+        app_version = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["version"] if pyproject.is_file() else ""
+
     @app.get("/")
     def home():
-        return render_template("index.html", single_image=weights is not None)
+        return render_template("index.html", single_image=weights is not None,
+                               model_version=artifact["version"], app_version=app_version)
 
     @app.post("/api/inspect-image")
     def inspect_image():
-        if weights is None:
-            return jsonify(error="단일 이미지 검사는 YOLO 탐지 모드에서 사용할 수 있습니다."), 400
         upload = request.files.get("image")
         if upload is None or not upload.filename:
             raise ValueError("PCB 검사 이미지 파일을 선택하세요.")
         filename = upload.filename.replace("\\", "/").split("/")[-1][:250]
         content = upload.read()
+        reference = request.files.get("reference")
+        ref_content = reference.read() if reference is not None and reference.filename else None
+        ref_name = reference.filename.replace("\\", "/").split("/")[-1][:250] if ref_content is not None else ""
+        if weights is None and ref_content is None:
+            raise ValueError("기준 영상 비교 모드에서는 검사 영상과 해상도가 같은 기준 영상을 함께 올려야 합니다.")
         supplier = "직접 검사"
-        external_id = "IMG-" + hashlib.sha256(content).hexdigest()[:16]
+        external_id = "IMG-" + hashlib.sha256(content + (ref_content or b"")).hexdigest()[:16]
         lookup = "SELECT id FROM inspections WHERE supplier=? AND external_id=?"
         existing = db().execute(lookup, (supplier, external_id)).fetchone()
         if existing:
@@ -186,8 +198,8 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
         record = {"external_id": external_id, "supplier": supplier, "product": "PCB",
                   "inspected_at": datetime.now(timezone(timedelta(hours=9))).isoformat(timespec="seconds"),
                   "process": "AOI 최종 검사", "batch": "", "reported_result": "", "reported_type": "",
-                  "image_file": filename, "reference_file": "", "data_source": "단일 검사 영상"}
-        prepared = attach_images(record, content, None, artifact)
+                  "image_file": filename, "reference_file": ref_name, "data_source": "단일 검사 영상"}
+        prepared = attach_images(record, content, ref_content, artifact)
         with db() as conn:
             item_id = insert(prepared)
             if item_id is None:
@@ -267,7 +279,14 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
         if saved:
             mapping.update({key: value for key, value in json.loads(saved[0]).items() if value in headers})
         return jsonify(headers=headers, count=len(rows), first=rows[0][1], mapping=mapping,
+                       rows=[{"line": index, "values": row} for index, row in rows],
                        fields={key: aliases[0] for key, aliases in FIELDS.items()}, required=REQUIRED, template=bool(saved))
+
+    @app.get("/api/templates")
+    def templates():
+        rows = db().execute("SELECT supplier, mapping FROM templates ORDER BY supplier")
+        return jsonify(templates=[{"supplier": row["supplier"], "mapping": json.loads(row["mapping"])} for row in rows],
+                       fields={key: aliases[0] for key, aliases in FIELDS.items()}, required=REQUIRED)
 
     @app.post("/api/import")
     def import_data():

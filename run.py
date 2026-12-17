@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", default="127.0.0.1", help="Use 0.0.0.0 inside a container")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--database", type=Path)
     parser.add_argument("--assets", type=Path, default=Path("data/pcb_demo"))
@@ -48,7 +49,7 @@ def main():
 
     app = create_app(ROOT / database, assets_path, load_demo=not args.empty,
                      weights=weights, confidence=0.25 if confidence is None else confidence)
-    app.run(host="127.0.0.1", port=args.port)
+    app.run(host=args.host, port=args.port)
 
 
 if __name__ == "__main__":
