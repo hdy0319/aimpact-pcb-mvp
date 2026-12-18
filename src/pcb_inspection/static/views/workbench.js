@@ -2,7 +2,7 @@ import {
   Badge, Button, Card, Chip, Choice, EmptyState, Field, Input, Section, Tabs, Textarea, escape, setButtonLoading, showToast,
 } from '../components/ui/index.js';
 import {
-  api, badgeVariant, confidence, defectClasses, displayDate, isAutoConfirmed, isDetector, labels, loadItems, needsReview, percent, route, state, status, typeNames,
+  api, badgeVariant, confidence, prefs, savePrefs, defectClasses, displayDate, isAutoConfirmed, isDetector, labels, loadItems, needsReview, percent, route, state, status, typeNames,
 } from '../store.js';
 import {forgetDetail} from './dashboard.js';
 
@@ -112,8 +112,8 @@ export function renderReview() {
         ${Choice({type: 'radio', name: 'result', value: 'NG', label: '불량', checked: startingResult === 'NG', required: true, variant: 'tile', tone: 'ng'})}</div></fieldset>
       <fieldset id="review-types" ${startingResult !== 'NG' ? 'hidden disabled' : ''}><legend>불량유형</legend><div class="type-choices">${defectClasses().map(([id, name]) =>
         Choice({name: 'kind', value: id, label: name, checked: chosen.includes(id)})).join('')}</div></fieldset>
-      ${Field({label: '담당자', required: true, control: Input({name: 'reviewer', placeholder: '담당자 이름', value: item.reviewer === '데모 담당자' || auto ? '' : item.reviewer || '', required: true, maxlength: 60})})}
-      ${Field({label: '검토 메모', optional: true, className: 'review-note', control: Textarea({name: 'note', rows: 3, maxlength: 500, placeholder: '이미지에서 확인한 근거를 기록하세요', value: item.note === '공개 라벨 기반 시연용 검토 기록' || auto ? '' : item.note || ''})})}
+      ${Field({label: '담당자', required: true, control: Input({name: 'reviewer', placeholder: '담당자 이름', value: (item.reviewer === '데모 담당자' || auto ? '' : item.reviewer) || (prefs.rememberReviewer ? prefs.reviewerName : ''), required: true, maxlength: 60})})}
+      ${Field({label: state.requireNoteNg ? '검토 메모 · 불량 판정 시 필수' : '검토 메모', optional: !state.requireNoteNg, className: 'review-note', control: Textarea({name: 'note', rows: 3, required: state.requireNoteNg && startingResult === 'NG', maxlength: 500, placeholder: '이미지에서 확인한 근거를 기록하세요', value: item.note === '공개 라벨 기반 시연용 검토 기록' || auto ? '' : item.note || ''})})}
       ${Button({label: '최종판정 저장', variant: 'primary', type: 'submit', block: true})}
     </form>`});
 }
@@ -129,7 +129,7 @@ export async function selectItem(id) {
     state.mode = item.reference_file && !isDetector(item) ? 'difference' : 'inspect';
     state.focus = null;
     state.zoom = 1;
-    state.showBoxes = true;
+    state.showBoxes = prefs.showBoxes;
     renderViewer(); renderReview();
   } catch (error) { showToast(error.message, {tone: 'danger'}); }
 }
@@ -172,6 +172,7 @@ export function bindWorkbench() {
     const show = event.target.value === 'NG';
     $('#review-types').hidden = !show;
     $('#review-types').disabled = !show;
+    $('#review-form').elements.note.required = show && state.requireNoteNg;
   });
   $('#review').addEventListener('submit', async event => {
     if (event.target.id !== 'review-form' || !state.item) return;
@@ -184,6 +185,7 @@ export function bindWorkbench() {
         result: data.get('result'), types: data.getAll('kind').map(Number), reviewer: data.get('reviewer'), note: data.get('note'), revision: state.item.revision || 0,
       })});
       forgetDetail(itemId);
+      if (prefs.rememberReviewer) savePrefs({reviewerName: String(data.get('reviewer')).trim()});
       if (state.selected === itemId) { state.item = updated; renderReview(); }
       await loadItems();
       if (state.queue === 'pending' && state.selected === itemId) await selectItem(queueItems()[0]?.id);

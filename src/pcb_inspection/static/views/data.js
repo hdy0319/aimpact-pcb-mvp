@@ -1,5 +1,5 @@
 import {
-  Badge, Button, Dialog, Icon, Input, Section, Select, StatCard, Table, bindDialog, escape, showToast,
+  Badge, Button, Icon, Input, Section, Select, StatCard, Table, confirmAction, escape, showToast,
 } from '../components/ui/index.js';
 import {api, badgeVariant, dayOf, displayDate, labels, loadItems, state} from '../store.js';
 
@@ -88,21 +88,8 @@ async function refreshMeta() {
   renderStats(); renderBackup();
 }
 
-/** Confirm with a dialog, resolve true on 삭제. */
-function confirmDelete(text) {
-  $('#confirm-text').textContent = text;
-  const dialog = $('#confirm-dialog');
-  dialog.showModal();
-  return new Promise(resolve => {
-    const done = value => { dialog.removeEventListener('close', onClose); resolve(value); };
-    const onClose = () => done(dialog.returnValue === 'delete');
-    dialog.returnValue = '';
-    dialog.addEventListener('close', onClose);
-  });
-}
-
 async function deleteRecords(ids) {
-  if (!ids.length || !await confirmDelete(`검사 기록 ${ids.length}건과 판정 이력을 삭제합니다. 삭제한 기록은 되돌릴 수 없습니다.`)) return;
+  if (!ids.length || !await confirmAction({title: '기록 삭제', message: `검사 기록 ${ids.length}건과 판정 이력을 삭제합니다. 삭제한 기록은 되돌릴 수 없습니다.`, confirmLabel: '삭제'})) return;
   try {
     const {deleted} = await api('/api/inspections/delete', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ids})});
     ids.forEach(id => selected.delete(id));
@@ -128,11 +115,6 @@ function mount() {
           ${Button({label: '선택 해제', variant: 'ghost', size: 'sm', attrs: {id: 'data-clear-selection'}})}</span></div>
       <div id="data-records" class="data-records"></div>`})}
     <div class="page-grid page-grid--half"><div id="data-suppliers"></div><div id="data-backup"></div></div>`;
-  document.body.insertAdjacentHTML('beforeend', Dialog({id: 'confirm-dialog', title: '기록 삭제', formId: 'confirm-form',
-    body: '<p id="confirm-text" class="dialog-lead"></p>',
-    footer: `<span class="dialog-buttons">${Button({label: '취소', variant: 'ghost', attrs: {'data-dialog-close': ''}})}${Button({label: '삭제', variant: 'danger', type: 'submit', attrs: {value: 'delete'}})}</span>`}));
-  bindDialog($('#confirm-dialog'));
-  $('#confirm-form').method = 'dialog';
 
   const root = $('#view-data');
   root.addEventListener('input', event => {

@@ -17,6 +17,30 @@ export function Dialog({id, title, eyebrow, body = '', footer = '', size = 'md',
   return `<dialog${attrs({id, class: cx('ui-dialog', `ui-dialog--${size}`), 'aria-labelledby': titleId})}>${formId ? `<form id="${formId}">${inner}</form>` : inner}</dialog>`;
 }
 
+/**
+ * confirmAction — ask before something destructive. Mounts one shared dialog on first use and
+ * resolves true when the person presses the confirm button, false on 취소 / Esc / backdrop.
+ */
+export function confirmAction({title = '확인', message, confirmLabel = '확인', tone = 'danger'} = {}) {
+  let dialog = document.getElementById('confirm-dialog');
+  if (!dialog) {
+    document.body.insertAdjacentHTML('beforeend', Dialog({id: 'confirm-dialog', title, formId: 'confirm-form',
+      body: '<p class="ui-dialog__message" id="confirm-message"></p>',
+      footer: `<span class="ui-dialog__buttons">${Button({label: '취소', variant: 'ghost', attrs: {'data-dialog-close': ''}})}${Button({label: confirmLabel, variant: tone, type: 'submit', attrs: {value: 'confirm', id: 'confirm-submit'}})}</span>`}));
+    dialog = document.getElementById('confirm-dialog');
+    document.getElementById('confirm-form').method = 'dialog';
+    bindDialog(dialog);
+  }
+  dialog.querySelector('h2').textContent = title;
+  document.getElementById('confirm-message').textContent = message;
+  const submit = document.getElementById('confirm-submit');
+  submit.className = submit.className.replace(/ui-button--(danger|primary)/, `ui-button--${tone}`);
+  submit.querySelector('.ui-button__label').textContent = confirmLabel;
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), {once: true}));
+}
+
 /** Wire [data-dialog-close] buttons and backdrop clicks for a mounted dialog. */
 export function bindDialog(dialog) {
   dialog.addEventListener('click', event => {

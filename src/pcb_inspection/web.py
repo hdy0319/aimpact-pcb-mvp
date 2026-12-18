@@ -71,7 +71,7 @@ def db():
 
 
 AUTO_REVIEWER = "AI 자동 확정"
-DEFAULT_SETTINGS = {"review_cutoff": 0.7, "auto_confirm": True}
+DEFAULT_SETTINGS = {"review_cutoff": 0.7, "auto_confirm": True, "auto_confirm_clean": False, "require_note_ng": False}
 
 
 def get_settings():
@@ -83,19 +83,23 @@ def auto_confirm():
     """Confirm the AI draft of every unreviewed record whose AI 신뢰도 clears the 재검토 기준.
 
     Records below the cutoff, without a score (e.g. YOLO found nothing) or waiting for a reference image
-    stay open for a person; the review entry is marked with AUTO_REVIEWER so people can tell them apart.
+    stay open for a person, unless auto_confirm_clean also confirms "nothing found" as 정상.
+    The review entry is marked with AUTO_REVIEWER so people can tell them apart.
     """
     settings = get_settings()
     if not settings["auto_confirm"]:
         return 0
     cutoff = settings["review_cutoff"]
     rows = db().execute("""SELECT id, ai_result, ai_types, score FROM inspections i
-        WHERE ai_result IN ('OK', 'NG') AND score IS NOT NULL AND score >= ?
-          AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.inspection_id = i.id)""", (cutoff,)).fetchall()
+        WHERE ai_result IN ('OK', 'NG')
+          AND ((score IS NOT NULL AND score >= ?) OR (? AND ai_result = 'OK' AND score IS NULL))
+          AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.inspection_id = i.id)""",
+        (cutoff, settings["auto_confirm_clean"])).fetchall()
     for row in rows:
         kinds = json.loads(row["ai_types"]) if row["ai_result"] == "NG" else []
-        review_entry(row["id"], 1, row["ai_result"], kinds, AUTO_REVIEWER,
-                     f"AI 신뢰도 {row['score']:.1%}가 재검토 기준 {cutoff:.0%} 이상이라 자동 확정")
+        note = (f"AI 신뢰도 {row['score']:.1%}가 재검토 기준 {cutoff:.0%} 이상이라 자동 확정" if row["score"] is not None
+                else "AI가 결함을 찾지 못해 정상으로 자동 확정")
+        review_entry(row["id"], 1, row["ai_result"], kinds, AUTO_REVIEWER, note)
     return len(rows)
 
 
@@ -239,17 +243,33 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
     @app.put("/api/settings")
     def update_settings():
         payload = request.get_json()
-        if not isinstance(payload, dict):
+        if not isinstance(payload, dict) or not payload or any(key not in DEFAULT_SETTINGS for key in payload):
             raise ValueError("설정 값을 확인하세요.")
-        cutoff, enabled = payload.get("review_cutoff"), payload.get("auto_confirm")
-        if type(cutoff) not in (int, float) or not 0.3 <= cutoff <= 0.95 or type(enabled) is not bool:
-            raise ValueError("재검토 기준은 30~95% 사이로 입력하세요.")
+        for key, value in payload.items():
+            if key == "review_cutoff":
+                if type(value) not in (int, float) or not 0.3 <= value <= 0.95:
+                    raise ValueError("재검토 기준은 30~95% 사이로 입력하세요.")
+                payload[key] = round(value, 2)
+            elif type(value) is not bool:
+                raise ValueError("설정 값을 확인하세요.")
         with db() as conn:
-            for key, value in (("review_cutoff", round(cutoff, 2)), ("auto_confirm", enabled)):
+            for key, value in payload.items():
                 conn.execute("INSERT INTO settings VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                              (key, json.dumps(value)))
             confirmed = auto_confirm()
         return jsonify(**get_settings(), confirmed=confirmed)
+
+    @app.post("/api/reset-demo")
+    def reset_demo():
+        if not (assets / "samples.json").is_file():
+            raise ValueError("데모 데이터가 없는 실행 환경입니다.")
+        with db() as conn:
+            conn.execute("DELETE FROM reviews")
+            conn.execute("DELETE FROM inspections")
+        inserted = seed(assets, artifact)
+        with db():
+            auto_confirm()
+        return jsonify(records=inserted)
 
     @app.get("/api/model")
     def model():
@@ -362,6 +382,8 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
             raise ValueError("불량유형 값이 올바르지 않습니다.")
         if result == "NG" and not kinds:
             raise ValueError("불량 확정 시 유형을 하나 이상 선택하세요.")
+        if result == "NG" and not note and get_settings()["require_note_ng"]:
+            raise ValueError("불량으로 판정할 때는 검토 메모를 입력하세요.")
         if type(revision) is not int or revision < 0:
             raise ValueError("판정 이력 버전을 확인하세요.")
         with db() as conn:

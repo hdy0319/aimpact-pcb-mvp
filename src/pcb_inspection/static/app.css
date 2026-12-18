@@ -1,6 +1,8 @@
 /* App layout and page-specific pieces. Shared UI lives in components/ui; values come from tokens.css. */
 
 * { box-sizing: border-box; }
+/* 설정 → 큰 화면에서 글자 자동 확대 off: keep 16px. */
+html.fixed-scale { font-size: 16px; }
 /* 1rem = 16px up to a 1920px-wide window, then grows with the window (24px at 3840px) so wide monitors aren't tiny. */
 html { font-size: clamp(16px, calc(8px + 0.4167vw), 26px); font-family: var(--font-sans); background: var(--color-bg); color: var(--color-ink); font-synthesis: none; -webkit-font-smoothing: antialiased; }
 body { margin: 0; min-width: 20rem; }
@@ -136,11 +138,6 @@ button, input, select, textarea { font: inherit; }
 .repeat-list { margin: 0; padding: 0; list-style: none; }
 .repeat-list li { display: flex; justify-content: space-between; gap: var(--space-3); padding: 0.625rem 0; border-bottom: 1px solid var(--color-border); font-size: var(--text-md); }
 .repeat-list li:last-child { border-bottom: 0; }
-.settings-grid { display: grid; grid-template-columns: minmax(0, 35rem); }
-.cutoff output { float: right; color: var(--color-primary); font-weight: 800; font-variant-numeric: tabular-nums; }
-.cutoff .ui-field__label { display: block; }
-.cutoff .ui-field__hint { white-space: normal; }
-.cutoff { display: grid; gap: var(--space-4); }
 
 /* 데이터 가져오기 dialog */
 /* Page grids shared by 이미지 업로드 · 데이터 관리 (cards in a row always share one height) */
@@ -156,6 +153,28 @@ button, input, select, textarea { font: inherit; }
 .callout { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-3) 0 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); font-size: var(--text-md); line-height: 1.5; }
 .callout--ng { background: var(--color-ng-soft); color: var(--color-ng); }
 .callout .ui-icon { margin-top: 2px; }
+
+/* 설정: grouped rows, no cards */
+.settings-layout { display: grid; grid-template-columns: 13rem minmax(0, 56rem); gap: var(--space-8); align-items: start; }
+.settings-nav { position: sticky; top: var(--space-6); display: grid; gap: 2px; }
+.settings-nav a { display: flex; align-items: center; gap: var(--space-3); min-height: 2.5rem; padding: 0 var(--space-3); border-radius: var(--radius-md); color: var(--color-ink-secondary); font-size: var(--text-md); font-weight: 600; text-decoration: none; }
+.settings-nav a:hover { background: var(--color-surface-sunken); color: var(--color-ink); }
+.settings-nav a:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 1px; }
+.setting-group { padding-bottom: var(--space-6); margin-bottom: var(--space-6); border-bottom: 1px solid var(--color-border); scroll-margin-top: var(--space-6); }
+.setting-group:last-child { border-bottom: 0; }
+.setting-group > header { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.setting-group h2 { font-size: var(--text-lg); font-weight: 800; letter-spacing: -.02em; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); min-height: 3.75rem; padding: var(--space-3) 0; border-top: 1px solid var(--color-border); }
+.setting-row__text { display: grid; gap: 2px; min-width: 0; }
+.setting-row__label { color: var(--color-ink); font-size: var(--text-base); font-weight: 650; }
+.setting-row__hint { color: var(--color-ink-muted); font-size: var(--text-sm); }
+.setting-row__hint b { color: var(--color-ink-secondary); }
+.setting-row__control { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+.setting-row__control .ui-select { min-width: 7rem; }
+.setting-range { display: flex; align-items: center; gap: var(--space-3); }
+.setting-range input { width: 14rem; accent-color: var(--color-primary); }
+.setting-range output { min-width: 3rem; color: var(--color-primary); font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.setting-value { color: var(--color-ink); font-weight: 600; font-size: var(--text-md); }
 
 /* 이미지 업로드 */
 .pair-intake { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: stretch; gap: var(--space-3); }
@@ -309,6 +328,10 @@ button, input, select, textarea { font: inherit; }
   .page-grid--aside, .page-grid--half, .page-grid--model { grid-template-columns: minmax(0, 1fr); }
   .data-stats { grid-template-columns: minmax(0, 1fr); }
   .data-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .settings-nav { position: static; display: flex; overflow-x: auto; }
+  .setting-row { flex-wrap: wrap; gap: var(--space-2); }
+  .setting-range input { width: 10rem; }
   .upload-item { grid-template-columns: auto minmax(0, 1fr) auto; }
   .upload-item__result { grid-column: 2 / -1; }
   .upload-item__action { grid-column: 3; grid-row: 1; }

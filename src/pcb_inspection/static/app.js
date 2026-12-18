@@ -1,11 +1,11 @@
 import {Button, DateRange, Footer, Header, Select, Sidebar, Toast, showToast} from './components/ui/index.js';
 import {bindMarkTooltip} from './components/charts/tooltip.js';
-import {config, dataRange, filterBounds, loadItems, onItemsChanged, state} from './store.js';
+import {config, dataRange, filterBounds, loadItems, onItemsChanged, prefs, state} from './store.js';
 import {renderAnalytics} from './views/analytics.js';
 import {renderDashboard, resizeDashboard} from './views/dashboard.js';
 import {bindHistory, renderHistory} from './views/history.js';
 import {renderData} from './views/data.js';
-import {bindSettings, renderSettings} from './views/settings.js';
+import {renderSettings} from './views/settings.js';
 import {renderUpload} from './views/upload.js';
 import {renderTypes} from './views/types.js';
 import {renderModel, resizeModel} from './views/model.js';
@@ -22,7 +22,7 @@ const views = {
   types: {title: '불량 유형 관리', description: '모델이 구분하는 결함 유형의 정의와 발생 현황을 보고, 화면에 표시할 이름을 관리합니다.', render: renderTypes},
   model: {title: '모델 관리', description: '지금 쓰는 AI 모델의 정보, 테스트 성능, 이 서버에서의 운영 현황을 확인합니다.', render: renderModel},
   data: {title: '데이터 관리', description: '저장된 검사 기록을 찾아보고 정리하며, 협력사별 현황과 백업을 관리합니다.', render: renderData},
-  settings: {title: '설정', description: '재검토가 필요한 검사 건의 기준을 정합니다.', render: renderSettings},
+  settings: {title: '설정', description: '판정 기준과 화면 표시 방식을 정하고, 데이터를 백업하거나 초기화합니다.', render: renderSettings},
 };
 
 const navItems = () => [
@@ -104,7 +104,6 @@ function bindShell() {
   bindMarkTooltip($('#view-dashboard'));
   bindWorkbench();
   bindHistory();
-  bindSettings();
   window.addEventListener('hashchange', showPage);
   let resizeTimer;
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { resizeDashboard(); resizeModel(); }, 120); });
@@ -115,6 +114,7 @@ onItemsChanged(() => {
   if (state.view !== 'workbench') renderView();
 });
 
+document.documentElement.classList.toggle('fixed-scale', !prefs.fluidScale);
 $('#toast-region').innerHTML = Toast();
 renderFooter();
 bindShell();

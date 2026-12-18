@@ -5,10 +5,21 @@ import {escape} from './components/ui/index.js';
 const body = document.body.dataset;
 export const config = {singleImage: body.singleImage === 'true', modelVersion: body.modelVersion || '', appVersion: body.appVersion || ''};
 
+/** Per-browser preferences (설정 → 검토 화면 · 화면 표시). Shared rules live on the server instead. */
+const PREFS_KEY = 'aimpact-prefs';
+const DEFAULT_PREFS = {rememberReviewer: true, reviewerName: '', showBoxes: true, fluidScale: true, trendDays: 7};
+export const prefs = (() => {
+  try { return {...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}')}; } catch (_) { return {...DEFAULT_PREFS}; }
+})();
+export function savePrefs(changes) {
+  Object.assign(prefs, changes);
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) {}
+}
+
 export const state = {
   items: [], classes: {}, item: null, selected: null, queue: 'all', view: 'dashboard',
-  mode: 'inspect', focus: null, zoom: 1, cutoff: .7, autoConfirm: true, showBoxes: true,
-  filters: {start: '', end: '', product: ''}, recent: 'all', trendDays: 7, historyType: null, uploadTab: 'images',
+  mode: 'inspect', focus: null, zoom: 1, cutoff: .7, autoConfirm: true, autoConfirmClean: false, requireNoteNg: false, showBoxes: prefs.showBoxes,
+  filters: {start: '', end: '', product: ''}, recent: 'all', trendDays: prefs.trendDays, historyType: null, uploadTab: 'images',
   health: {database: null, server: null}, loaded: false,
 };
 
@@ -89,6 +100,8 @@ export async function loadItems() {
     state.classes = data.classes;
     state.cutoff = data.settings.review_cutoff;
     state.autoConfirm = data.settings.auto_confirm;
+    state.autoConfirmClean = data.settings.auto_confirm_clean;
+    state.requireNoteNg = data.settings.require_note_ng;
     state.health.database = true;
     state.loaded = true;
   } catch (error) {
