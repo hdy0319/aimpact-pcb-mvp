@@ -98,7 +98,7 @@ export function renderReview() {
   const progress = item.final_result ? Badge({label: auto ? 'AI 자동 확정' : '검토 완료', variant: 'info'}) : Badge({label: needsReview(item) ? '재검토 필요' : '검토 대기', variant: 'wait'});
   const aiCard = Card({variant: 'muted', padding: 'sm', className: 'ai-card', body: `
     <div class="ai-card__head"><h3>AI 판정</h3>${Badge({label: labels[item.ai_result], variant: badgeVariant(item.ai_result)})}</div>
-    <strong>${typeNames(item.ai_types)}</strong><div class="muted small">${scoreHelp}${item.ms === null ? '' : ` · CPU ${item.ms.toFixed(1)} ms`}</div>`});
+    <strong title="${typeNames(item.ai_types)}">${typeNames(item.ai_types)}</strong><div class="muted small">${scoreHelp}${item.ms === null ? '' : ` · CPU ${item.ms.toFixed(1)} ms`}</div>`});
   const history = `<details class="audit"><summary>판정 이력 ${item.history.length}건</summary>${item.history.length ? `<ul>${item.history.map(entry =>
     `<li><b>${entry.revision}차 · ${labels[entry.result]} · ${escape(entry.reviewer)}</b><br><span>${displayDate(entry.created_at)} UTC</span>${entry.note ? `<p>${escape(entry.note)}</p>` : ''}</li>`).join('')}</ul>` : '<p class="audit__empty">아직 판정하지 않았습니다.</p>'}</details>`;
   $('#review').innerHTML = Section({title: '최종 판정', actions: progress, className: 'review-section ui-section--divided', body: `
@@ -110,7 +110,7 @@ export function renderReview() {
       <fieldset><legend>담당자 최종판정</legend><div class="decision">
         ${Choice({type: 'radio', name: 'result', value: 'OK', label: '정상', checked: startingResult === 'OK', required: true, variant: 'tile', tone: 'ok'})}
         ${Choice({type: 'radio', name: 'result', value: 'NG', label: '불량', checked: startingResult === 'NG', required: true, variant: 'tile', tone: 'ng'})}</div></fieldset>
-      <fieldset id="review-types" ${startingResult !== 'NG' ? 'hidden disabled' : ''}><legend>불량유형</legend><div class="type-choices">${defectClasses().map(([id, name]) =>
+      <fieldset id="review-types" ${startingResult !== 'NG' ? 'disabled' : ''}><legend>불량유형</legend><div class="type-choices">${defectClasses().map(([id, name]) =>
         Choice({name: 'kind', value: id, label: name, checked: chosen.includes(id)})).join('')}</div></fieldset>
       ${Field({label: '담당자', required: true, control: Input({name: 'reviewer', placeholder: '담당자 이름', value: (item.reviewer === '데모 담당자' || auto ? '' : item.reviewer) || (prefs.rememberReviewer ? prefs.reviewerName : ''), required: true, maxlength: 60})})}
       ${Field({label: state.requireNoteNg ? '검토 메모 · 불량 판정 시 필수' : '검토 메모', optional: !state.requireNoteNg, className: 'review-note', control: Textarea({name: 'note', rows: 3, required: state.requireNoteNg && startingResult === 'NG', maxlength: 500, placeholder: '이미지에서 확인한 근거를 기록하세요', value: item.note === '공개 라벨 기반 시연용 검토 기록' || auto ? '' : item.note || ''})})}
@@ -170,7 +170,6 @@ export function bindWorkbench() {
   $('#review').addEventListener('change', event => {
     if (event.target.name !== 'result') return;
     const show = event.target.value === 'NG';
-    $('#review-types').hidden = !show;
     $('#review-types').disabled = !show;
     $('#review-form').elements.note.required = show && state.requireNoteNg;
   });

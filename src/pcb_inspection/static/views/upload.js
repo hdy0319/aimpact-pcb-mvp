@@ -35,7 +35,7 @@ function statusBadge(entry) {
 function renderQueue() {
   const counts = {ready: 0, running: 0, done: 0, error: 0};
   queue.forEach(entry => { counts[entry.status] += 1; });
-  $('#upload-summary').textContent = queue.length ? `${queue.length}건 · 대기 ${counts.ready} · 완료 ${counts.done} · 실패 ${counts.error}` : '';
+  $('#upload-summary').textContent = queue.length ? `${queue.length}장 · 대기 ${counts.ready} · 완료 ${counts.done} · 실패 ${counts.error}` : '0장';
   $('#upload-queue').innerHTML = queue.length ? `<ul class="upload-list">${queue.map(entry => {
     const result = entry.result;
     const detail = entry.status === 'error' ? `<span class="upload-item__error">${escape(entry.error)}</span>`
@@ -46,11 +46,10 @@ function renderQueue() {
       : Button({label: '목록에서 빼기', icon: 'trash', iconOnly: true, variant: 'ghost', size: 'sm', disabled: entry.status === 'running', attrs: {'data-remove': entry.key}});
     return `<li class="upload-item is-${entry.status}">
       <span class="thumb thumb--lg"><img src="${entry.preview}" alt="" onerror="this.hidden=true"></span>
-      <span class="upload-item__name"><b>${escape(entry.test.name)}</b><small>${size(entry.test.size)}</small></span>
-      ${statusBadge(entry)}${detail}<span class="upload-item__action">${action}</span></li>`;
-  }).join('')}</ul>` : '';
-  // Nothing picked yet: no second hint under the drop area — the drop area itself grows to fill the card.
-  document.querySelector('#view-upload .upload-main').classList.toggle('is-empty', !queue.length);
+      <span class="upload-item__main"><span class="upload-item__name"><b>${escape(entry.test.name)}</b><small>${size(entry.test.size)}</small></span>
+        <span class="upload-item__status">${statusBadge(entry)}${detail}</span></span>
+      <span class="upload-item__action">${action}</span></li>`;
+  }).join('')}</ul>` : '<p class="upload-queue__empty">선택한 이미지가 없습니다</p>';
   const start = $('#upload-start');
   start.disabled = running || !counts.ready;
   start.querySelector('.ui-button__label').textContent = running ? '검사 중…' : `검사 시작${counts.ready ? ` (${counts.ready}건)` : ''}`;
@@ -96,8 +95,6 @@ function guide() {
       <div><dt>검사 방식</dt><dd><b>${method[0]}</b>${method[1]}</dd></div>
       <div><dt>지원 형식</dt><dd>PNG · JPG · BMP · TIFF</dd></div>
       <div><dt>파일 크기</dt><dd>한 장 48 MB 이하</dd></div>
-      <div><dt>저장</dt><dd>결과는 이 PC의 로컬 DB에 저장됩니다. 같은 이미지는 다시 검사하지 않고 기존 기록을 엽니다.</dd></div>
-      <div><dt>모델</dt><dd>${escape(config.modelVersion)}</dd></div>
     </dl>
     ${Card({variant: 'muted', padding: 'sm', className: 'guide-tips', body: `<h3>정확한 결과를 위해</h3><ul>
       <li>박스나 마킹을 그리지 않은 원본 이미지를 올리세요.</li>
@@ -129,8 +126,8 @@ function renderTabs() {
 function mount() {
   $('#view-upload').innerHTML = `<div id="upload-tabs" class="page-tabs"></div><div id="upload-images-panel" class="view"><div class="page-grid page-grid--aside">
       ${Section({title: '이미지 올리기', className: 'upload-main',
-        actions: '<span class="ui-section__meta" id="upload-summary"></span>',
-        body: `${intake()}<div id="upload-queue" class="upload-queue"></div>
+        body: `<div class="upload-body"><div class="upload-drop">${intake()}</div>
+          <div class="upload-picked"><div class="upload-picked__head"><b>선택한 이미지</b><span id="upload-summary"></span></div><div id="upload-queue" class="upload-queue"></div></div></div>
           <div class="form-actions">${Button({label: '목록 비우기', variant: 'ghost', attrs: {id: 'upload-clear'}})}${Button({label: '검사 시작', icon: 'scan', variant: 'primary', attrs: {id: 'upload-start'}})}</div>`})}
       ${Section({title: '올리기 전 확인 사항', body: guide()})}
     </div><div id="upload-recent"></div></div><div id="upload-import-panel" hidden></div>`;

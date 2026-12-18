@@ -1,4 +1,4 @@
-import {Badge, Card, EmptyState, Section, Select, StatCard, Table, Tabs, escape} from '../components/ui/index.js';
+import {Badge, Card, Section, Select, StatCard, Table, Tabs, escape} from '../components/ui/index.js';
 import {BarList} from '../components/charts/bar-list.js';
 import {Donut} from '../components/charts/donut.js';
 import {LineLegend, mountLineChart} from '../components/charts/line-chart.js';
@@ -81,6 +81,13 @@ function recentCard(item) {
         <img loading="lazy" alt="" src="${route(item.id)}/image/test"><span class="recent-card__marks" data-marks="${item.id}"></span></span></span>
       <span class="recent-card__meta"><strong>${escape(item.external_id)}</strong><span>${shortDateTime(item.inspected_at)}</span>
         <span>신뢰도 <b>${confidence(item.score)}</b></span></span>`});
+}
+
+/** Invisible cards that keep the five slots (and so the row height) when a tab has fewer results. */
+function placeholderCards(count) {
+  return Array.from({length: count}, () => `<div class="ui-card recent-card recent-card--placeholder" aria-hidden="true">
+    <span class="recent-card__head">&nbsp;</span><span class="recent-card__frame"></span>
+    <span class="recent-card__meta"><strong>&nbsp;</strong><span>&nbsp;</span><span>&nbsp;</span></span></div>`).join('');
 }
 
 /** Draw the top detections on each recent card once its detail arrives (cached per record). */
@@ -175,7 +182,7 @@ export function renderDashboard() {
     <div class="dash-kpis">${kpiCards(items)}</div>
     <div class="dash-row dash-row--main">
       ${Section({title: '최근 검사 결과', more: {href: '#workbench'}, className: 'dash-recent',
-        body: `${tabs}<div class="recent-grid">${recent.map(recentCard).join('') || EmptyState({message: '조건에 맞는 검사 결과가 없습니다.'})}</div>`})}
+        body: `${tabs}<div class="recent-grid">${recent.map(recentCard).join('')}${placeholderCards(5 - recent.length)}${recent.length ? '' : '<p class="recent-grid__empty">조건에 맞는 검사 결과가 없습니다.</p>'}</div>`})}
       ${distribution(totals)}
     </div>
     <div class="dash-row dash-row--detail">
