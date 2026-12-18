@@ -8,7 +8,7 @@ import {renderData} from './views/data.js';
 import {renderSettings} from './views/settings.js';
 import {renderUpload} from './views/upload.js';
 import {renderTypes} from './views/types.js';
-import {renderModel, resizeModel} from './views/model.js';
+import {renderModel} from './views/model.js';
 import {bindWorkbench, openItem, renderQueue, renderWorkbench, selectItem} from './views/workbench.js';
 
 const $ = selector => document.querySelector(selector);
@@ -75,9 +75,9 @@ function showPage() {
   state.view = Object.hasOwn(views, key) ? key : 'dashboard';
   for (const name of Object.keys(views)) $(`#view-${name}`).hidden = name !== state.view;
   document.title = `${views[state.view].title} · AIMPACT`;
-  // Sub pages fit the window (panels scroll inside); the dashboard keeps scrolling as a long page.
+  // Sub pages fit the window (panels scroll inside); the dashboard and 설정 scroll as ordinary pages.
   document.body.dataset.view = state.view;
-  document.body.toggleAttribute('data-fit', state.view !== 'dashboard');
+  document.body.toggleAttribute('data-fit', !['dashboard', 'settings'].includes(state.view));
   renderSidebar(); renderHeader(); renderView();
 }
 
@@ -109,7 +109,7 @@ function bindShell() {
   bindHistory();
   window.addEventListener('hashchange', showPage);
   let resizeTimer;
-  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { resizeDashboard(); resizeModel(); }, 120); });
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(resizeDashboard, 120); });
 }
 
 onItemsChanged(() => {

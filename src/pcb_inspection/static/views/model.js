@@ -1,6 +1,5 @@
 import {Badge, EmptyState, Section, Table, escape} from '../components/ui/index.js';
-import {LineLegend, mountLineChart} from '../components/charts/line-chart.js';
-import {api, dayOf, humanReviewed, needsReview, percent1, shiftDay, state, typeColor} from '../store.js';
+import {api, humanReviewed, needsReview, percent1, state, typeColor} from '../store.js';
 
 // 모델 관리: the model that is loaded right now, how it scored on the held-out test, and how it is doing here.
 
@@ -10,7 +9,6 @@ let failed = false;
 
 const rate = ([hit, total]) => `${percent1(hit / total)}`;
 const fraction = ([hit, total]) => `${hit.toLocaleString()}/${total.toLocaleString()}`;
-const thresholdSource = {validation: '검증 세트에서 선택', manual: '실행 옵션으로 지정', default: '기본값 · 검증 결과 없음'};
 
 function info() {
   const rows = [
@@ -18,9 +16,8 @@ function info() {
     ['방식', escape(card.method)],
     ['입력', escape(card.input)],
     ['실행 장치', escape(card.device)],
-    ['신뢰도 기준값', card.threshold === null ? '—' : `<b>${card.threshold.toFixed(2)}</b> <small>${thresholdSource[card.threshold_source]}</small>`],
     ['학습 데이터', card.dataset ? `DeepPCB · 학습 ${card.dataset.train.toLocaleString()} · 검증 ${card.dataset.validation.toLocaleString()} · 테스트 ${card.dataset.test.toLocaleString()}` : '—'],
-    ['가중치 파일', card.weights ? `${escape(card.weights.file)} <small>${(card.weights.bytes / 1024 / 1024).toFixed(1)} MB</small>` : '—'],
+    ['가중치 파일', card.weights ? `${escape(card.weights.file)} · ${(card.weights.bytes / 1024 / 1024).toFixed(1)} MB` : '—'],
     ['SHA-256', card.weights ? `<code title="${card.weights.sha256}">${card.weights.sha256.slice(0, 16)}…</code>` : '—'],
   ];
   return Section({title: '사용 중인 모델', actions: Badge({label: card.mode === 'yolo' ? '단일 이미지 탐지' : '기준 이미지 비교', variant: 'info'}),
@@ -32,15 +29,13 @@ function operations() {
   const timed = items.filter(item => item.ms !== null && item.ms !== undefined);
   const done = items.filter(humanReviewed);
   const agree = done.filter(item => item.final_result === item.ai_result).length;
-  const today = new Date().toISOString().slice(0, 10);
-  const week = items.filter(item => dayOf(item) > shiftDay(today, -7)).length;
-  const stat = (label, value, hint = '') => `<div class="mini-stat"><span>${label}</span><b>${value}</b>${hint ? `<small>${hint}</small>` : ''}</div>`;
+  const stat = (label, value) => `<div class="mini-stat"><span>${label}</span><b>${value}</b></div>`;
   return Section({title: '사용 현황', className: 'ops-section',
     body: `<div class="mini-stats mini-stats--2">
-      ${stat('AI 처리 건수', items.length.toLocaleString(), `최근 7일 ${week}건`)}
-      ${stat('평균 추론 시간', timed.length ? `${(timed.reduce((sum, item) => sum + item.ms, 0) / timed.length).toFixed(1)} ms` : '—', 'CPU 한 장 기준')}
-      ${stat('AI 평균 정확도', done.length ? percent1(agree / done.length) : '—', `담당자 최종판정 ${agree}/${done.length}건 일치`)}
-      ${stat('재검토 필요', items.filter(needsReview).length.toLocaleString(), `기준 AI 신뢰도 ${Math.round(state.cutoff * 100)}% · 설정에서 변경`)}
+      ${stat('AI 처리 건수', items.length.toLocaleString())}
+      ${stat('평균 추론 시간', timed.length ? `${(timed.reduce((sum, item) => sum + item.ms, 0) / timed.length).toFixed(1)} ms` : '—')}
+      ${stat('AI 평균 정확도', done.length ? percent1(agree / done.length) : '—')}
+      ${stat('재검토 필요', items.filter(needsReview).length.toLocaleString())}
     </div>`});
 }
 
@@ -76,31 +71,9 @@ function byType() {
     return `<tr><td><span class="legend-key"><i style="background:${typeColor(row.id)}"></i>${escape(state.classes[row.id] || row.id)}</span></td>
       <td class="is-end">${row.tp}</td><td class="is-end">${row.fp}</td><td class="is-end">${row.fn}</td><td>${bar(recall)}</td><td>${bar(precision)}</td></tr>`;
   });
-  return Section({title: '불량 유형별 정확도', variant: 'flush',
+  return Section({title: '불량 유형별 정확도', className: 'model-types', variant: 'flush',
     body: Table({variant: 'compact', rows, minWidth: 560, caption: '유형별 테스트 성능',
       columns: [{label: '불량 유형'}, {label: 'TP', align: 'end'}, {label: 'FP', align: 'end'}, {label: 'FN', align: 'end'}, {label: '재현율'}, {label: '정밀도'}]})});
-}
-
-function thresholdChart() {
-  if (!card.evaluation?.grid.length) return '';
-  return Section({title: '신뢰도 기준값 비교',
-    className: 'model-wide', body: `${LineLegend(gridSeries())}<div class="chart-line" id="threshold-chart"></div>`});
-}
-
-function gridSeries() {
-  const grid = card.evaluation.grid;
-  return [
-    {key: 'f1', label: 'F1', color: 'var(--series-1)', values: grid.map(row => row.f1)},
-    {key: 'precision', label: '정밀도', color: 'var(--series-2)', values: grid.map(row => row.precision)},
-    {key: 'recall', label: '재현율', color: 'var(--series-3)', values: grid.map(row => row.recall)},
-  ];
-}
-
-function mountChart() {
-  const chart = $('#threshold-chart');
-  if (!chart) return;
-  mountLineChart(chart, {caption: '검증 세트 기준값별 성능', labels: card.evaluation.grid.map(row => row.confidence.toFixed(2)),
-    series: gridSeries(), format: value => percent1(value), marker: card.evaluation.grid.findIndex(row => row.confidence === card.evaluation.selected)});
 }
 
 export async function renderModel() {
@@ -112,11 +85,7 @@ export async function renderModel() {
   if (!card) return;
   root.innerHTML = `<div class="page-grid page-grid--half">${info()}${operations()}</div>
     ${testMetrics()}
-    <div class="page-grid page-grid--model">${byType()}${thresholdChart()}</div>`;
-  mountChart();
+    ${byType()}`;
 }
 
-export function resizeModel() {
-  if (card && !$('#view-model').hidden) mountChart();
-}
 
