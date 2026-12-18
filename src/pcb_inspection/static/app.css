@@ -204,8 +204,6 @@ button, input, select, textarea { font: inherit; }
 @media (prefers-reduced-motion: no-preference) { .setting-saved { transition: opacity .25s ease; } }
 
 /* 이미지 업로드 */
-.pair-intake { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: stretch; gap: var(--space-3); }
-.pair-intake > .ui-button { align-self: center; }
 .upload-main .ui-section__body { display: flex; flex-direction: column; }
 .upload-queue { flex: 1; margin-top: var(--space-4); }
 .upload-main .form-actions { margin-top: auto; padding-top: var(--space-4); }
@@ -376,7 +374,7 @@ button, input, select, textarea { font: inherit; }
   .dash-kpis { grid-template-columns: minmax(0, 1fr); }
   .history-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mapping-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .upload-grid, .pair-intake, .wizard-options { grid-template-columns: minmax(0, 1fr); }
+  .upload-grid, .wizard-options { grid-template-columns: minmax(0, 1fr); }
   .mini-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .template-list dl { grid-template-columns: minmax(0, 1fr); }
   .imaging { height: clamp(17.1875rem, 50vh, 25rem); }

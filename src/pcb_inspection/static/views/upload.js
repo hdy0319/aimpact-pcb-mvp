@@ -6,7 +6,7 @@ import {api, badgeVariant, confidence, config, displayDate, labels, loadItems, r
 
 // 이미지 업로드: every way data comes in. Tab 1 runs the model on images picked here;
 // tab 2 is the CSV·XLSX batch import (importer.js).
-// YOLO mode takes many single images; 기준 이미지 비교 mode takes one 검사 이미지 + 기준 이미지 pair at a time.
+// Images only — YOLO judges each one; the older 기준 이미지 비교 model leaves them 판정 보류 for a person.
 
 const $ = selector => document.querySelector(selector);
 const ACCEPT = 'image/png,image/jpeg,image/bmp,image/tiff,.png,.jpg,.jpeg,.bmp,.tif,.tiff';
@@ -19,10 +19,10 @@ let sequence = 0;
 
 const size = bytes => bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
-function enqueue(test, ref = null) {
-  const problem = !EXTENSIONS.test(test.name) || (ref && !EXTENSIONS.test(ref.name)) ? 'PNG·JPG·BMP·TIFF 파일만 검사할 수 있습니다.'
-    : test.size + (ref?.size || 0) > LIMIT ? '한 건의 이미지 크기는 48 MB 이하여야 합니다.' : '';
-  queue.push({key: ++sequence, test, ref, preview: URL.createObjectURL(test), status: problem ? 'error' : 'ready', error: problem, result: null});
+function enqueue(test) {
+  const problem = !EXTENSIONS.test(test.name) ? 'PNG·JPG·BMP·TIFF 파일만 검사할 수 있습니다.'
+    : test.size > LIMIT ? '이미지 크기는 48 MB 이하여야 합니다.' : '';
+  queue.push({key: ++sequence, test, preview: URL.createObjectURL(test), status: problem ? 'error' : 'ready', error: problem, result: null});
 }
 
 function statusBadge(entry) {
@@ -46,9 +46,9 @@ function renderQueue() {
       : Button({label: '목록에서 빼기', icon: 'trash', iconOnly: true, variant: 'ghost', size: 'sm', disabled: entry.status === 'running', attrs: {'data-remove': entry.key}});
     return `<li class="upload-item is-${entry.status}">
       <span class="thumb thumb--lg"><img src="${entry.preview}" alt="" onerror="this.hidden=true"></span>
-      <span class="upload-item__name"><b>${escape(entry.test.name)}</b><small>${size(entry.test.size + (entry.ref?.size || 0))}${entry.ref ? ` · 기준 ${escape(entry.ref.name)}` : ''}</small></span>
+      <span class="upload-item__name"><b>${escape(entry.test.name)}</b><small>${size(entry.test.size)}</small></span>
       ${statusBadge(entry)}${detail}<span class="upload-item__action">${action}</span></li>`;
-  }).join('')}</ul>` : EmptyState({message: config.singleImage ? '검사할 이미지를 위 영역에 끌어다 놓거나 선택하세요.' : '검사 이미지와 기준 이미지를 고른 뒤 목록에 추가하세요.', icon: 'image'});
+  }).join('')}</ul>` : EmptyState({message: '검사할 이미지를 위 영역에 끌어다 놓거나 선택하세요.', icon: 'image'});
   const start = $('#upload-start');
   start.disabled = running || !counts.ready;
   start.querySelector('.ui-button__label').textContent = running ? '검사 중…' : `검사 시작${counts.ready ? ` (${counts.ready}건)` : ''}`;
@@ -65,7 +65,6 @@ async function runQueue() {
     try {
       const data = new FormData();
       data.set('image', entry.test);
-      if (entry.ref) data.set('reference', entry.ref);
       const {id} = await api('/api/inspect-image', {method: 'POST', body: data});
       entry.result = await api(route(id));
       entry.status = 'done';
@@ -84,25 +83,17 @@ async function runQueue() {
 }
 
 function intake() {
-  if (config.singleImage) {
-    return Dropzone({id: 'upload-images', label: '검사 이미지를 끌어다 놓거나 클릭해서 선택', hint: 'PNG · JPG · BMP · TIFF, 여러 장 선택 가능', accept: ACCEPT, multiple: true, size: 'lg', icon: 'image'});
-  }
-  return `<div class="pair-intake">
-    ${Dropzone({id: 'upload-test', label: '검사 이미지', hint: 'AOI가 촬영한 검사 대상 이미지', accept: ACCEPT, icon: 'image'})}
-    ${Dropzone({id: 'upload-ref', label: '기준 이미지 (골든 보드)', hint: '같은 해상도의 정상 보드 이미지', accept: ACCEPT, icon: 'image'})}
-    ${Button({label: '검사 목록에 추가', icon: 'plus', variant: 'secondary', disabled: true, attrs: {id: 'upload-add'}})}
-  </div>`;
+  return Dropzone({id: 'upload-images', label: '검사 이미지를 끌어다 놓거나 클릭해서 선택', hint: 'PNG · JPG · BMP · TIFF, 여러 장 선택 가능', accept: ACCEPT, multiple: true, size: 'lg', icon: 'image'});
 }
 
 function guide() {
   const method = config.singleImage
     ? ['YOLO 단일 이미지 탐지', '이미지 한 장에서 결함 위치, 유형, 점수를 함께 찾습니다. 기준 이미지는 필요 없습니다.']
-    : ['기준 이미지 비교', '검사 이미지와 기준(골든) 이미지의 차이에서 결함 후보를 찾고 유형을 분류합니다.'];
+    : ['기준 이미지 비교 (예전 모델)', '이 모델은 이미지 한 장으로는 판정하지 못해 담당자 검토로 넘어갑니다. YOLO 모델로 실행하면 바로 판정합니다.'];
   return `<dl class="guide-list">
       <div><dt>검사 방식</dt><dd><b>${method[0]}</b>${method[1]}</dd></div>
       <div><dt>지원 형식</dt><dd>PNG · JPG · BMP · TIFF</dd></div>
-      <div><dt>파일 크기</dt><dd>한 건(검사 이미지${config.singleImage ? '' : ' + 기준 이미지'}) 48 MB 이하</dd></div>
-      ${config.singleImage ? '' : '<div><dt>해상도</dt><dd>기준 이미지는 검사 이미지와 가로·세로 픽셀 수가 같아야 합니다.</dd></div>'}
+      <div><dt>파일 크기</dt><dd>한 장 48 MB 이하</dd></div>
       <div><dt>저장</dt><dd>결과는 이 PC의 로컬 DB에 저장됩니다. 같은 이미지는 다시 검사하지 않고 기존 기록을 엽니다.</dd></div>
       <div><dt>모델</dt><dd>${escape(config.modelVersion)}</dd></div>
     </dl>
@@ -151,25 +142,11 @@ function mount() {
       input.value = '';
       renderQueue();
     }
-    if (input.id === 'upload-test' || input.id === 'upload-ref') {
-      setDropzoneSummary(input.closest('.ui-dropzone'), input.files, input.id === 'upload-test' ? 'AOI가 촬영한 검사 대상 이미지' : '같은 해상도의 정상 보드 이미지');
-      $('#upload-add').disabled = !($('#upload-test').files.length && $('#upload-ref').files.length);
-    }
   });
   root.addEventListener('click', event => {
     const target = event.target.closest('button');
     if (!target) return;
     if (target.dataset.tab === 'upload') { state.uploadTab = target.dataset.value; renderTabs(); return; }
-    if (target.id === 'upload-add') {
-      enqueue($('#upload-test').files[0], $('#upload-ref').files[0]);
-      for (const id of ['upload-test', 'upload-ref']) {
-        const input = $(`#${id}`);
-        input.value = '';
-        setDropzoneSummary(input.closest('.ui-dropzone'), [], id === 'upload-test' ? 'AOI가 촬영한 검사 대상 이미지' : '같은 해상도의 정상 보드 이미지');
-      }
-      target.disabled = true;
-      renderQueue();
-    }
     if (target.dataset.remove) {
       const index = queue.findIndex(entry => entry.key === Number(target.dataset.remove));
       if (index >= 0) URL.revokeObjectURL(queue.splice(index, 1)[0].preview);

@@ -311,8 +311,6 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
         reference = request.files.get("reference")
         ref_content = reference.read() if reference is not None and reference.filename else None
         ref_name = reference.filename.replace("\\", "/").split("/")[-1][:250] if ref_content is not None else ""
-        if weights is None and ref_content is None:
-            raise ValueError("기준 이미지 비교 모드에서는 검사 이미지와 해상도가 같은 기준 이미지를 함께 올려야 합니다.")
         supplier = "직접 검사"
         external_id = "IMG-" + hashlib.sha256(content + (ref_content or b"")).hexdigest()[:16]
         lookup = "SELECT id FROM inspections WHERE supplier=? AND external_id=?"
