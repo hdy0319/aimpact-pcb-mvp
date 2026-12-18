@@ -23,7 +23,7 @@ export function renderQueue() {
     {value: 'all', label: '전체', count: state.items.length},
     {value: 'pending', label: '대기', count: state.items.length - done},
     {value: 'done', label: '완료', count: done}]});
-  $('#queue').innerHTML = Section({title: '검사 대기열', meta: `${rows.length}건`, variant: 'flush', className: 'queue-section ui-section--divided',
+  $('#queue').innerHTML = Section({title: '검사 목록', meta: `${rows.length}건`, variant: 'flush', className: 'queue-section ui-section--divided',
     body: `<div class="queue-filters">${tabs}</div><div class="queue-items">${rows.map(item => {
       const key = status(item);
       const caption = item.final_result ? '완료' : key === 'WAIT' ? '재검토' : labels[item.ai_result];
@@ -62,7 +62,7 @@ function plate(item, variant, overlay = false) {
 export function renderViewer() {
   const item = state.item;
   if (!item) {
-    $('#viewer').innerHTML = Section({title: '이미지 검토', body: EmptyState({message: '검사 대기열에서 이미지를 선택하세요.', icon: 'image'})});
+    $('#viewer').innerHTML = Section({title: '검사 이미지', body: EmptyState({message: '검사 대기열에서 이미지를 선택하세요.', icon: 'image'})});
     return;
   }
   const paired = state.mode === 'compare';
@@ -82,13 +82,13 @@ export function renderViewer() {
     body: `<div class="viewer-toolbar">${modes}<div class="viewer-actions">${tools}</div></div>
       <div class="imaging ${paired ? 'paired' : ''}">${plate(item, 'test', state.mode === 'difference')}${paired ? plate(item, 'reference') : ''}</div>
       <div class="viewer-foot"><span>${item.width} × ${item.height} px${item.roi ? ' · ROI 지정' : ''}</span><span>${selected ? `선택 위치 (${selected.box[0]}, ${selected.box[1]}) px` : '후보를 선택해 확대'}</span></div>
-      <div class="signals"><div class="signals-head"><h3>${isDetector(item) ? 'YOLO 검출 결과' : '모델 후보'}</h3><span class="muted">${item.signals.length}곳</span></div>${signals}</div>`});
+      <div class="signals"><div class="signals-head"><h3>검출된 결함</h3><span class="muted">${item.signals.length}곳</span></div>${signals}</div>`});
 }
 
 export function renderReview() {
   const item = state.item;
   if (!item) {
-    $('#review').innerHTML = Section({title: '판정 검토', body: EmptyState({message: '선택된 검사 기록이 없습니다.'})});
+    $('#review').innerHTML = Section({title: '최종 판정', body: EmptyState({message: '선택된 검사 기록이 없습니다.'})});
     return;
   }
   const scoreHelp = item.ai_result === 'WAIT' ? '정렬된 기준 이미지 필요' : item.score === null ? '검출 결과 없음' : `AI 신뢰도 ${confidence(item.score)}`;
@@ -96,14 +96,15 @@ export function renderReview() {
   const chosen = item.final_types || item.ai_types;
   const progress = item.final_result ? Badge({label: '검토 완료', variant: 'info'}) : Badge({label: needsReview(item) ? '재검토 필요' : '검토 대기', variant: 'wait'});
   const aiCard = Card({variant: 'muted', padding: 'sm', className: 'ai-card', body: `
-    <div class="ai-card__head"><h3>${isDetector(item) ? 'YOLO 판정 초안' : 'AI 판정 초안'}</h3>${Badge({label: labels[item.ai_result], variant: badgeVariant(item.ai_result)})}</div>
+    <div class="ai-card__head"><h3>AI 판정</h3>${Badge({label: labels[item.ai_result], variant: badgeVariant(item.ai_result)})}</div>
     <strong>${typeNames(item.ai_types)}</strong><div class="muted small">${scoreHelp}${item.ms === null ? '' : ` · CPU ${item.ms.toFixed(1)} ms`}</div>`});
   const history = item.history.length ? `<details class="audit"><summary>판정 이력 ${item.history.length}건</summary><ul>${item.history.map(entry =>
     `<li><b>${entry.revision}차 · ${labels[entry.result]} · ${escape(entry.reviewer)}</b><br><span>${displayDate(entry.created_at)} UTC</span>${entry.note ? `<p>${escape(entry.note)}</p>` : ''}</li>`).join('')}</ul></details>` : '';
-  $('#review').innerHTML = Section({title: '판정 검토', actions: progress, className: 'review-section ui-section--divided', body: `
+  $('#review').innerHTML = Section({title: '최종 판정', actions: progress, className: 'review-section ui-section--divided', body: `
     ${aiCard}
     <dl class="facts"><div><dt>협력사 판정</dt><dd>${escape(labels[item.reported_result] || item.reported_result || '—')}${item.reported_type ? ` · ${escape(item.reported_type)}` : ''}</dd></div>
       <div><dt>협력사 · 로트</dt><dd>${escape(item.supplier)} · ${escape(item.batch || '—')}</dd></div></dl>
+    ${history}
     <form id="review-form" class="review-form">
       <fieldset><legend>담당자 최종판정</legend><div class="decision">
         ${Choice({type: 'radio', name: 'result', value: 'OK', label: '정상', checked: startingResult === 'OK', required: true, variant: 'tile', tone: 'ok'})}
@@ -111,9 +112,9 @@ export function renderReview() {
       <fieldset id="review-types" ${startingResult !== 'NG' ? 'hidden disabled' : ''}><legend>불량유형</legend><div class="type-choices">${defectClasses().map(([id, name]) =>
         Choice({name: 'kind', value: id, label: name, checked: chosen.includes(id)})).join('')}</div></fieldset>
       ${Field({label: '담당자', required: true, control: Input({name: 'reviewer', placeholder: '담당자 이름', value: item.reviewer === '데모 담당자' ? '' : item.reviewer || '', required: true, maxlength: 60})})}
-      ${Field({label: '검토 메모', optional: true, control: Textarea({name: 'note', rows: 2, maxlength: 500, placeholder: '이미지에서 확인한 근거를 기록하세요', value: item.note === '공개 라벨 기반 시연용 검토 기록' ? '' : item.note || ''})})}
+      ${Field({label: '검토 메모', optional: true, className: 'review-note', control: Textarea({name: 'note', rows: 3, maxlength: 500, placeholder: '이미지에서 확인한 근거를 기록하세요', value: item.note === '공개 라벨 기반 시연용 검토 기록' ? '' : item.note || ''})})}
       ${Button({label: '최종판정 저장', variant: 'primary', type: 'submit', block: true})}
-    </form>${history}`});
+    </form>`});
 }
 
 export async function selectItem(id) {

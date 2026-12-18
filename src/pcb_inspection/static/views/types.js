@@ -67,7 +67,7 @@ async function paintSamples() {
 
 function render() {
   const custom = types.filter(type => type.customized).length;
-  $('#types-list').innerHTML = Section({title: '불량 유형 목록', subtitle: '모델이 구분하는 결함 유형입니다. 표시 이름을 바꾸면 대시보드·검사 결과·엑셀에 함께 반영되고, 모델이 찾는 결함은 그대로입니다.',
+  $('#types-list').innerHTML = Section({title: '유형별 정의와 현황',
     meta: `${types.length}개 유형${custom ? ` · 이름 변경 ${custom}개` : ''}`,
     body: types.length ? `<div class="type-grid">${types.map(typeCard).join('')}</div>` : EmptyState({message: '유형 정보를 불러오지 못했습니다.'})});
   paintSamples();
@@ -134,7 +134,7 @@ function mount() {
 export async function renderTypes() {
   if (!mounted) mount();
   if (!types.length) {
-    $('#types-list').innerHTML = Section({title: '불량 유형 목록', state: 'loading'});
+    $('#types-list').innerHTML = Section({title: '유형별 정의와 현황', state: 'loading'});
     try { ({types} = await api('/api/defect-types')); } catch (error) { showToast(error.message, {tone: 'danger'}); }
   }
   render();

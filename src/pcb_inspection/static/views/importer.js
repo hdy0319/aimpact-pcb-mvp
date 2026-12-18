@@ -179,7 +179,7 @@ async function loadCatalog() {
 /** Render the wizard and its guide into `root` once. */
 export function mountImporter(root) {
   root.innerHTML = `<div class="page-grid page-grid--aside">
-      ${Section({title: '검사 기록 일괄 가져오기', subtitle: '협력사가 보낸 검사 기록(CSV·XLSX)과 이미지를 공통 형식으로 맞춰 저장하고 AI 검사를 실행합니다.', body: `
+      ${Section({title: '검사 기록 가져오기', body: `
         <div id="wizard-steps"></div>
         <form id="import-form" class="wizard">
           <div data-panel="0" class="wizard-panel">
@@ -209,7 +209,7 @@ export function mountImporter(root) {
           <div data-panel="3" class="wizard-panel" id="import-result" hidden></div>
           <p id="import-message" class="form-message" role="status"></p>
         </form>`})}
-      ${Section({title: '가져오기 전에 확인하세요', body: '<div id="import-guide"></div>'})}
+      ${Section({title: '파일 준비 안내', body: '<div id="import-guide"></div>'})}
     </div>`;
 
   const form = $('#import-form');

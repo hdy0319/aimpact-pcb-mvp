@@ -23,7 +23,7 @@ function info() {
     ['가중치 파일', card.weights ? `${escape(card.weights.file)} <small>${(card.weights.bytes / 1024 / 1024).toFixed(1)} MB</small>` : '—'],
     ['SHA-256', card.weights ? `<code title="${card.weights.sha256}">${card.weights.sha256.slice(0, 16)}…</code>` : '—'],
   ];
-  return Section({title: '현재 모델', actions: Badge({label: card.mode === 'yolo' ? '단일 이미지 탐지' : '기준 이미지 비교', variant: 'info'}),
+  return Section({title: '사용 중인 모델', actions: Badge({label: card.mode === 'yolo' ? '단일 이미지 탐지' : '기준 이미지 비교', variant: 'info'}),
     body: `<dl class="info-list">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
       <p class="guide-note">모델을 바꾸려면 새 가중치를 검증·테스트 평가(<code>scripts/evaluate_detector.py</code>)한 뒤 서버를 다시 시작하세요. 평가 결과의 가중치 해시가 맞아야 신뢰도 기준값이 적용됩니다.</p>`});
 }
@@ -36,7 +36,7 @@ function operations() {
   const today = new Date().toISOString().slice(0, 10);
   const week = items.filter(item => dayOf(item) > shiftDay(today, -7)).length;
   const stat = (label, value, hint = '') => `<div class="mini-stat"><span>${label}</span><b>${value}</b>${hint ? `<small>${hint}</small>` : ''}</div>`;
-  return Section({title: '운영 현황', subtitle: '이 서버에 저장된 검사 기록 기준',
+  return Section({title: '사용 현황', className: 'ops-section',
     body: `<div class="mini-stats mini-stats--2">
       ${stat('AI 처리 건수', items.length.toLocaleString(), `최근 7일 ${week}건`)}
       ${stat('평균 추론 시간', timed.length ? `${(timed.reduce((sum, item) => sum + item.ms, 0) / timed.length).toFixed(1)} ms` : '—', 'CPU 한 장 기준')}
@@ -48,7 +48,7 @@ function operations() {
 function testMetrics() {
   const evaluation = card.evaluation;
   if (!evaluation) {
-    return Section({title: '테스트 성능', body: EmptyState({message: '이 가중치의 평가 결과가 없습니다. scripts/evaluate_detector.py로 평가하면 여기에 표시됩니다.', icon: 'chart'})});
+    return Section({title: '성능 평가 결과', body: EmptyState({message: '이 가중치의 평가 결과가 없습니다. scripts/evaluate_detector.py로 평가하면 여기에 표시됩니다.', icon: 'chart'})});
   }
   const s = evaluation.summary;
   const tile = (label, value, hint) => `<div class="metric-tile"><span>${label}</span><b>${value}</b><small>${hint}</small></div>`;
@@ -63,13 +63,9 @@ function testMetrics() {
     tile('불량 기판 재현율', percent1(s.recall), '불량 이미지 중 불량으로 판정'),
     tile('불량 판정 정밀도', percent1(s.precision), '불량 판정 중 실제 불량'),
     tile('F1', s.f1.toFixed(3), '이미지 단위'),
-    tile('유형 F1', s.type_f1.toFixed(3), '결함 후보의 유형 분류'),
     tile('추론 시간', s.cpu_ms_median ? `${s.cpu_ms_median} ms` : '—', 'CPU 중앙값'),
   ];
-  const subtitle = evaluation.kind === 'detection'
-    ? `DeepPCB 테스트 ${evaluation.images}장 + 정상 대조군 ${evaluation.controls}장 · IoU ${evaluation.iou} · 기준값 ${evaluation.selected.toFixed(2)}`
-    : `DeepPCB 테스트 ${evaluation.images}쌍 · 기준값 ${evaluation.selected}`;
-  return Section({title: '테스트 성능', subtitle, body: `<div class="metric-tiles">${tiles.join('')}</div>`});
+  return Section({title: '성능 평가 결과', body: `<div class="metric-tiles">${tiles.join('')}</div>`});
 }
 
 function byType() {
@@ -81,14 +77,14 @@ function byType() {
     return `<tr><td><span class="legend-key"><i style="background:${typeColor(row.id)}"></i>${escape(state.classes[row.id] || row.id)}</span></td>
       <td class="is-end">${row.tp}</td><td class="is-end">${row.fp}</td><td class="is-end">${row.fn}</td><td>${bar(recall)}</td><td>${bar(precision)}</td></tr>`;
   });
-  return Section({title: '유형별 성능', subtitle: 'TP 맞게 찾음 · FP 잘못 찾음 · FN 놓침', variant: 'flush',
+  return Section({title: '불량 유형별 정확도', variant: 'flush',
     body: Table({variant: 'compact', rows, minWidth: 560, caption: '유형별 테스트 성능',
       columns: [{label: '불량 유형'}, {label: 'TP', align: 'end'}, {label: 'FP', align: 'end'}, {label: 'FN', align: 'end'}, {label: '재현율'}, {label: '정밀도'}]})});
 }
 
 function thresholdChart() {
   if (!card.evaluation?.grid.length) return '';
-  return Section({title: '신뢰도 기준값 선택 근거', subtitle: `검증 세트에서 F1이 가장 높은 ${card.evaluation.selected.toFixed(2)}를 골랐습니다. 기준을 높이면 오검출은 줄고 놓치는 결함은 늘어납니다.`,
+  return Section({title: '신뢰도 기준값 비교',
     className: 'model-wide', body: `${LineLegend(gridSeries())}<div class="chart-line" id="threshold-chart"></div>`});
 }
 
@@ -111,8 +107,8 @@ function mountChart() {
 export async function renderModel() {
   const root = $('#view-model');
   if (!card && !failed) {
-    root.innerHTML = `<div class="page-grid page-grid--half">${Section({title: '현재 모델', state: 'loading'})}${Section({title: '운영 현황', state: 'loading'})}</div>`;
-    try { card = await api('/api/model'); } catch (error) { failed = true; root.innerHTML = Section({title: '현재 모델', body: EmptyState({message: error.message})}); return; }
+    root.innerHTML = `<div class="page-grid page-grid--half">${Section({title: '사용 중인 모델', state: 'loading'})}${Section({title: '사용 현황', state: 'loading'})}</div>`;
+    try { card = await api('/api/model'); } catch (error) { failed = true; root.innerHTML = Section({title: '사용 중인 모델', body: EmptyState({message: error.message})}); return; }
   }
   if (!card) return;
   root.innerHTML = `<div class="page-grid page-grid--half">${info()}${operations()}</div>

@@ -109,8 +109,8 @@ function guide() {
     ${Card({variant: 'muted', padding: 'sm', className: 'guide-tips', body: `<h3>정확한 결과를 위해</h3><ul>
       <li>박스나 마킹을 그리지 않은 원본 이미지를 올리세요.</li>
       <li>보드 전체가 보이고 기울어지지 않은 이미지가 좋습니다.</li>
-      <li>제품코드·로트 같은 정보와 함께 여러 건을 등록하려면 데이터 관리를 이용하세요.</li></ul>`})}
-    <div class="guide-actions">${Button({label: '데이터 관리로 이동', variant: 'secondary', href: '#data', iconAfter: 'chevron-right'})}
+      <li>제품코드·로트 같은 정보와 함께 여러 건을 등록하려면 CSV·엑셀로 가져오기 탭을 이용하세요.</li></ul>`})}
+    <div class="guide-actions">${Button({label: 'CSV·엑셀로 가져오기', variant: 'secondary', iconAfter: 'chevron-right', attrs: {'data-tab': 'upload', 'data-value': 'import'}})}
       ${Button({label: '예제 이미지 받기 (ZIP)', variant: 'link', icon: 'download', href: '/api/demo-package.zip'})}</div>`;
 }
 
@@ -121,25 +121,25 @@ function renderRecent() {
     <td>${Badge({label: labels[item.ai_result], variant: badgeVariant(item.ai_result), size: 'sm'})}</td>
     <td>${typeNames(item.ai_types)}</td><td class="is-end">${confidence(item.score)}</td>
     <td>${item.final_result ? Badge({label: `최종 ${labels[item.final_result]}`, variant: badgeVariant(item.final_result), size: 'sm'}) : Badge({label: '검토 대기', variant: 'neutral', size: 'sm'})}</td></tr>`);
-  $('#upload-recent').innerHTML = Section({title: '최근 업로드 검사', subtitle: '이 화면에서 직접 올린 이미지', more: {href: '#history', label: '검사 결과 전체'}, variant: 'flush',
+  $('#upload-recent').innerHTML = Section({title: '최근 올린 이미지', more: {href: '#history', label: '검사 결과 전체'}, variant: 'flush',
     body: Table({variant: 'compact', rows, empty: '아직 직접 올린 검사 이미지가 없습니다.', caption: '최근 업로드 검사',
       columns: [{label: '파일 · 검사 ID'}, {label: '검사 일시'}, {label: 'AI 판정'}, {label: '불량 유형'}, {label: 'AI 신뢰도', align: 'end'}, {label: '담당자 판정'}]})});
 }
 
 function renderTabs() {
   $('#upload-tabs').innerHTML = Tabs({name: 'upload', value: state.uploadTab, label: '업로드 방식', items: [
-    {value: 'images', label: '이미지 검사'}, {value: 'import', label: '검사 기록 일괄 가져오기 (CSV·XLSX)'}]});
+    {value: 'images', label: '이미지로 바로 검사'}, {value: 'import', label: 'CSV·엑셀로 가져오기'}]});
   $('#upload-images-panel').hidden = state.uploadTab !== 'images';
   $('#upload-import-panel').hidden = state.uploadTab !== 'import';
 }
 
 function mount() {
   $('#view-upload').innerHTML = `<div id="upload-tabs" class="page-tabs"></div><div id="upload-images-panel" class="view"><div class="page-grid page-grid--aside">
-      ${Section({title: '검사 이미지 올리기', subtitle: config.singleImage ? '여러 장을 한 번에 올리면 차례로 검사합니다.' : '검사 이미지와 기준 이미지를 한 쌍씩 추가합니다.',
+      ${Section({title: '이미지 올리기', className: 'upload-main',
         actions: '<span class="ui-section__meta" id="upload-summary"></span>',
         body: `${intake()}<div id="upload-queue" class="upload-queue"></div>
           <div class="form-actions">${Button({label: '목록 비우기', variant: 'ghost', attrs: {id: 'upload-clear'}})}${Button({label: '검사 시작', icon: 'scan', variant: 'primary', attrs: {id: 'upload-start'}})}</div>`})}
-      ${Section({title: '업로드 안내', body: guide()})}
+      ${Section({title: '올리기 전 확인 사항', body: guide()})}
     </div><div id="upload-recent"></div></div><div id="upload-import-panel" hidden></div>`;
   mountImporter($('#upload-import-panel'));
   document.querySelectorAll('#view-upload .ui-dropzone').forEach(bindDropzone);

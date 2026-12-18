@@ -6,7 +6,7 @@ import {dayOf, defectClasses, filteredItems, state, typeColor} from '../store.js
 
 export function renderAnalytics() {
   if (!state.loaded) {
-    document.querySelector('#view-analytics').innerHTML = `<div class="analytics-grid">${['확정 불량유형', '반복 불량', '일자별 검사 현황'].map(title => Section({title, state: 'loading'})).join('')}</div>`;
+    document.querySelector('#view-analytics').innerHTML = `<div class="analytics-grid">${['불량 유형별 건수', '반복해서 나온 불량', '날짜별 검사 현황'].map(title => Section({title, state: 'loading'})).join('')}</div>`;
     return;
   }
   const items = filteredItems();
@@ -22,11 +22,11 @@ export function renderAnalytics() {
   const repeated = [...repeats.entries()].filter(([, count]) => count >= 2).sort((a, b) => b[1] - a[1]);
 
   document.querySelector('#view-analytics').innerHTML = `<div class="analytics-grid">
-    ${Section({title: '확정 불량유형', subtitle: `불량 확정 ${confirmedNg.length}건 · 복수 유형 집계`, body: BarList({rows: types, label: '확정 불량유형별 건수'})})}
-    ${Section({title: '반복 불량', subtitle: '같은 제품·유형 2건 이상', body: repeated.length
+    ${Section({title: '불량 유형별 건수', body: BarList({rows: types, label: '확정 불량유형별 건수'})})}
+    ${Section({title: '반복해서 나온 불량', body: repeated.length
       ? `<ul class="repeat-list">${repeated.map(([name, count]) => `<li><span>${escape(name)}</span><b>${count}건</b></li>`).join('')}</ul>`
       : EmptyState({variant: 'inline', message: '반복 확정된 유형이 없습니다.'})})}
-    ${Section({title: '일자별 검사 현황', subtitle: '검사일 기준', variant: 'flush', className: 'analytics-wide', body: Table({caption: '일자별 검사 현황', empty: '검사 기록 없음',
+    ${Section({title: '날짜별 검사 현황', variant: 'flush', className: 'analytics-wide', body: Table({caption: '일자별 검사 현황', empty: '검사 기록 없음',
       columns: [{label: '검사일'}, {label: '전체', align: 'end'}, {label: '검토 완료', align: 'end'}, {label: '불량 확정', align: 'end'}],
       rows: days.map(day => {
         const rows = items.filter(item => dayOf(item) === day);

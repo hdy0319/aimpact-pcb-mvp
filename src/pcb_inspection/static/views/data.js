@@ -70,13 +70,13 @@ function renderSuppliers() {
       <td><span class="progress" title="${done}/${items.length}건"><i style="width:${share}%"></i></span><small>${share}% 검토</small></td>
       <td class="is-end">${Button({label: '엑셀', icon: 'download', variant: 'ghost', size: 'sm', href: `/api/export.xlsx?ids=${items.map(item => item.id).join(',')}`, download: ''})}</td></tr>`;
   });
-  $('#data-suppliers').innerHTML = Section({title: '협력사별 현황', subtitle: '이름을 누르면 위 목록이 그 협력사로 걸러집니다.', variant: 'flush',
+  $('#data-suppliers').innerHTML = Section({title: '협력사별 데이터', variant: 'flush',
     body: Table({variant: 'compact', rows, empty: '저장된 기록이 없습니다.', caption: '협력사별 현황',
       columns: [{label: '협력사'}, {label: '건수', align: 'end'}, {label: '검사 기간'}, {label: '검토 진행'}, {label: '', align: 'end'}]})});
 }
 
 function renderBackup() {
-  $('#data-backup').innerHTML = Section({title: '백업과 내보내기', body: `
+  $('#data-backup').innerHTML = Section({title: '백업 및 내보내기', body: `
     <div class="export-row">${Icon('file', {size: 28})}<div><b>검사 기록 엑셀</b><small>${state.items.length}건 · 협력사·AI·최종판정, 담당자, 검토 차수 등 19개 열</small></div>
       ${Button({label: '내려받기', icon: 'download', variant: 'secondary', href: '/api/export.xlsx', download: ''})}</div>
     <div class="export-row">${Icon('database', {size: 28})}<div><b>전체 DB 백업</b><small>이미지·판정 이력·매핑을 포함한 SQLite 파일${storage ? ` · ${megabytes(storage.db_bytes)} MB` : ''}</small></div>
@@ -116,7 +116,7 @@ async function deleteRecords(ids) {
 
 function mount() {
   $('#view-data').innerHTML = `<div class="data-stats" id="data-stats"></div>
-    ${Section({title: '검사 기록 관리', subtitle: '저장된 모든 검사 기록을 찾아보고, 골라서 내보내거나 삭제합니다.', variant: 'flush', className: 'ui-section--divided', body: `
+    ${Section({title: '저장된 검사 기록', variant: 'flush', className: 'ui-section--divided', body: `
       <div class="data-toolbar">
         <label class="search-field">${Icon('zoom', {size: 18})}${Input({id: 'data-query', type: 'search', placeholder: '검사 ID, 파일명, 제품, 협력사 검색', 'aria-label': '검색'})}</label>
         <span id="data-supplier-filter"></span>

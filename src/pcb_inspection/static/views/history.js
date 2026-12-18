@@ -15,7 +15,7 @@ export function renderHistory() {
     ${Field({label: '종료일', control: Input({id: 'filter-end', type: 'date'})})}
     ${Field({label: '최종 불량유형', control: Select({id: 'filter-type', placeholder: '전체 유형', options: defectClasses().map(([id, name]) => ({value: id, label: name}))})})}
   </div>`;
-  $('#view-history').innerHTML = Section({title: '검사 기록 조회', variant: 'flush', className: 'history-section ui-section--divided',
+  $('#view-history').innerHTML = Section({title: '검사 기록 찾기', variant: 'flush', className: 'history-section ui-section--divided',
     actions: Button({label: '엑셀 내려받기', icon: 'download', variant: 'secondary', href: '/api/export.xlsx', download: '', attrs: {id: 'export'}}),
     body: `${filters}<p class="table-count" id="history-count"></p>${Table({columns, minWidth: 820, bodyId: 'history-rows', caption: '검사 기록'})}`});
   if (state.historyType) { $('#filter-type').value = state.historyType; state.historyType = null; }
