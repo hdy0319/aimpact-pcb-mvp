@@ -32,8 +32,12 @@
 .ui-sidebar__panel dd i { width: 0.5rem; height: 0.5rem; border-radius: 50%; flex: none; background: var(--status-good); }
 .ui-sidebar__panel dd.is-warn i { background: var(--status-warning); }
 .ui-sidebar__panel dd.is-error i { background: var(--status-critical); }
-.ui-sidebar__note { padding: var(--space-3) var(--space-4); border: 1px solid var(--nav-line); border-radius: var(--radius-lg); font-size: var(--text-sm); color: var(--nav-ink); line-height: 1.5; }
-.ui-sidebar__note strong { display: block; color: var(--nav-ink-strong); font-size: var(--text-md); }
+.ui-sidebar__profile { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--nav-line); border-radius: var(--radius-lg); color: var(--nav-ink-strong); text-decoration: none; }
+.ui-sidebar__profile:hover { background: var(--nav-hover); }
+.ui-sidebar__profile:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.ui-sidebar__avatar { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--nav-active); color: var(--nav-ink-strong); font-weight: 800; }
+.ui-sidebar__profile strong { display: block; font-size: var(--text-md); }
+.ui-sidebar__profile small { display: block; color: var(--nav-ink); font-size: var(--text-xs); }
 
 @media (prefers-reduced-motion: no-preference) {
   .ui-nav__item { transition: background-color var(--transition), color var(--transition); }

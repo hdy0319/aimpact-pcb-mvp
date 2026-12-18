@@ -37,7 +37,7 @@ root.innerHTML = Section({
 | **Dialog** | size `md` · `lg` / `formId`(푸터 submit 연결) · `confirmAction({title, message, confirmLabel, tone})` 공용 확인창 | 열림·닫힘(`showModal`/`close`), Esc·배경 클릭·`[data-dialog-close]`로 닫힘 |
 | **Header** | `default`(대시보드 큰 제목) · `compact`(하위 화면) / `filters`, `actions` | — |
 | **Footer** | `start`, `end` | — |
-| **Sidebar** | 항목 `href`(경로) · `action`(`data-action` 버튼) · `disabled`("준비 중") / 시스템 상태 `ok` · `warn` · `error` | 항목 hover · active(`aria-current="page"`) · focus-visible · disabled / 960px 이하에서 상단 가로 바 |
+| **Sidebar** | 항목 `href`(경로) · `action`(`data-action` 버튼) · `disabled`("준비 중") / 시스템 상태 `ok` · `warn` · `error` / `profile` {name, role, href} | 항목 hover · active(`aria-current="page"`) · focus-visible · disabled / 960px 이하에서 상단 가로 바 |
 | **Stepper** | `steps`, `current`, `done` | 단계마다 complete(체크) · current(`aria-current="step"`) · upcoming |
 | **Dropzone** | size `md` · `lg` / `multiple`, `accept` | hover · focus-within · dragging(`bindDropzone`) · filled(`setDropzoneSummary`) · disabled |
 | **Switch** | size `sm` · `md` | on · off · hover · focus-visible · disabled (`role="switch"`) |

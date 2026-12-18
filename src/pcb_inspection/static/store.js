@@ -14,6 +14,7 @@ export const prefs = (() => {
 export function savePrefs(changes) {
   Object.assign(prefs, changes);
   try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) {}
+  document.dispatchEvent(new CustomEvent('prefs-change'));
 }
 
 export const state = {

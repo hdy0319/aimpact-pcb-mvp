@@ -2,14 +2,15 @@ import {attrs, cx, escape} from './html.js';
 import {Icon} from './icon.js';
 
 /**
- * Sidebar — brand, navigation, system status, footer note.
+ * Sidebar — brand, navigation, system status, profile.
  *
  * items   [{id, label, icon, href?, action?, disabled?, note?}]
  *         href → route link (active = aria-current="page") · action → <button data-action> · disabled → "준비 중"
  * status  [{label, state: 'ok'|'warn'|'error', text}] — dot + text, never color alone
+ * profile {name, role, href} — the person using this browser (avatar initial, name, role); links to settings
  * states  (nav item) hover · active · focus-visible · disabled
  */
-export function Sidebar({brand, subtitle, items = [], active, status = [], note} = {}) {
+export function Sidebar({brand, subtitle, items = [], active, status = [], profile} = {}) {
   const nav = items.map(item => {
     const content = `${Icon(item.icon, {size: 20})}<span>${escape(item.label)}</span>${item.disabled ? '<small>준비 중</small>' : ''}`;
     const className = cx('ui-nav__item', item.id === active && 'is-active');
@@ -22,6 +23,8 @@ export function Sidebar({brand, subtitle, items = [], active, status = [], note}
   return `<div class="ui-sidebar">
     <a class="ui-sidebar__brand" href="#dashboard"><strong>${escape(brand)}</strong><span>${escape(subtitle)}</span></a>
     <nav class="ui-nav" aria-label="주 메뉴">${nav}</nav>
-    <div class="ui-sidebar__bottom">${statusHtml}${note ? `<div class="ui-sidebar__note">${note}</div>` : ''}</div>
+    <div class="ui-sidebar__bottom">${statusHtml}${profile ? `<a class="ui-sidebar__profile" href="${escape(profile.href)}" title="담당자 이름 바꾸기">
+      <span class="ui-sidebar__avatar" aria-hidden="true">${escape([...profile.name][0] || '?')}</span>
+      <span><strong>${escape(profile.name)}</strong><small>${escape(profile.role)}</small></span></a>` : ''}</div>
   </div>`;
 }

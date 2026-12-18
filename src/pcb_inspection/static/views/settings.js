@@ -1,4 +1,4 @@
-import {Badge, Button, Icon, Select, Switch, confirmAction, escape, setButtonLoading, showToast} from '../components/ui/index.js';
+import {Badge, Button, Icon, Input, Select, Switch, confirmAction, escape, setButtonLoading, showToast} from '../components/ui/index.js';
 import {api, config, loadItems, percent, prefs, savePrefs, state} from '../store.js';
 
 // 설정: plain rows on the page background (name · control), grouped under headings; 시스템 정보 as a light aside.
@@ -23,10 +23,9 @@ function render() {
     row('auto_confirm_clean', '결함이 없는 이미지도 자동 확정', Switch({id: 'auto_confirm_clean', checked: state.autoConfirmClean, disabled: !auto, label: '결함이 없는 이미지도 자동 확정'})),
     row('require_note_ng', '불량 판정 시 메모 필수', Switch({id: 'require_note_ng', checked: state.requireNoteNg, label: '불량 판정 시 메모 필수'})),
   ].join(''));
-  const reviewer = prefs.reviewerName
-    ? `<span class="setting-chip">${escape(prefs.reviewerName)}<button type="button" id="forget-reviewer" aria-label="저장된 담당자 이름 지우기">${Icon('close', {size: 14})}</button></span>` : '';
   const review = group('검토 화면', '이 브라우저', [
-    row('pref-remember', '담당자 이름 기억', `${reviewer}${Switch({id: 'pref-remember', checked: prefs.rememberReviewer, label: '담당자 이름 기억'})}`),
+    row('pref-name', '담당자 이름', Input({id: 'pref-name', size: 'sm', value: prefs.reviewerName, placeholder: '이름 입력', maxlength: 60, autocomplete: 'name', 'aria-label': '담당자 이름', className: 'setting-input'})),
+    row('pref-remember', '판정할 때 이름 자동 입력', Switch({id: 'pref-remember', checked: prefs.rememberReviewer, label: '판정할 때 이름 자동 입력'})),
     row('pref-boxes', '탐지 박스 기본 표시', Switch({id: 'pref-boxes', checked: prefs.showBoxes, label: '탐지 박스 기본 표시'})),
   ].join(''));
   const display = group('화면 표시', '이 브라우저', [
@@ -95,14 +94,14 @@ function mount() {
     const {id, checked, value} = event.target;
     if (id === 'cutoff') saveServer('cutoff', {review_cutoff: Number(value) / 100});
     if (['auto_confirm', 'auto_confirm_clean', 'require_note_ng'].includes(id)) saveServer(id, {[id]: checked});
-    if (id === 'pref-remember') savePref(id, checked ? {rememberReviewer: true} : {rememberReviewer: false, reviewerName: ''});
+    if (id === 'pref-name') savePref(id, {reviewerName: value.trim()});
+    if (id === 'pref-remember') savePref(id, {rememberReviewer: checked});
     if (id === 'pref-boxes') savePref(id, {showBoxes: checked});
     if (id === 'pref-scale') savePref(id, {fluidScale: checked});
     if (id === 'pref-trend') savePref(id, {trendDays: Number(value)});
   });
   root.addEventListener('click', event => {
     const target = event.target.closest('button');
-    if (target?.id === 'forget-reviewer') savePref('pref-remember', {reviewerName: ''});
     if (target?.id === 'reset-demo') resetDemo(target);
   });
   mounted = true;
