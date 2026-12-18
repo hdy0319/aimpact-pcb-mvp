@@ -1,7 +1,7 @@
 import {Badge, Button, Icon, Select, Switch, confirmAction, escape, setButtonLoading, showToast} from '../components/ui/index.js';
 import {api, config, loadItems, percent, prefs, savePrefs, state} from '../store.js';
 
-// 설정: plain rows on the page background (name · control), grouped under headings in two columns.
+// 설정: plain rows on the page background (name · control), grouped under headings; 시스템 정보 as a light aside.
 // 판정 기준 and 데이터 apply to everyone (server); 검토 화면 and 화면 표시 are this browser's preferences.
 
 const $ = selector => document.querySelector(selector);
@@ -39,9 +39,9 @@ function render() {
     row('reset', '데모 데이터로 초기화', Button({label: '초기화', variant: 'danger', size: 'sm', attrs: {id: 'reset-demo'}})),
   ].join(''));
   const info = [['앱 버전', config.appVersion || '—'], ['AI 모델', model?.version || config.modelVersion || '—'], ['방식', model?.method || '—'], ['실행 장치', model?.device || '—']];
-  const about = group('시스템 정보', '', info.map(([label, value]) => row(label, label, `<span class="setting-value">${escape(value)}</span>`)).join(''));
-  // Two columns fill the width: shared rules on the left, this browser's preferences and system info on the right.
-  $('#view-settings').innerHTML = `<div class="settings-page"><div class="settings-col">${judgement}${data}</div><div class="settings-col">${review}${display}${about}</div></div>`;
+  const about = `<aside class="settings-about" aria-label="시스템 정보"><h2>시스템 정보</h2><dl>${info.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></aside>`;
+  // Settings in one column on the left; read-only 시스템 정보 sits quietly in the space on the right.
+  $('#view-settings').innerHTML = `<div class="settings-page"><div class="settings-col">${judgement}${review}${display}${data}</div>${about}</div>`;
 }
 
 /** Show a short "저장됨" next to the control that changed. */
