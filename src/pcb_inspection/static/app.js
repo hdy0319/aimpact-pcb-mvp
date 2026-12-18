@@ -75,6 +75,9 @@ function showPage() {
   state.view = Object.hasOwn(views, key) ? key : 'dashboard';
   for (const name of Object.keys(views)) $(`#view-${name}`).hidden = name !== state.view;
   document.title = `${views[state.view].title} · AIMPACT`;
+  // Sub pages fit the window (panels scroll inside); the dashboard keeps scrolling as a long page.
+  document.body.dataset.view = state.view;
+  document.body.toggleAttribute('data-fit', state.view !== 'dashboard');
   renderSidebar(); renderHeader(); renderView();
 }
 
