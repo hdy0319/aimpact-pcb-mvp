@@ -1,7 +1,7 @@
 import {Badge, Button, Icon, Select, Switch, confirmAction, escape, setButtonLoading, showToast} from '../components/ui/index.js';
 import {api, config, loadItems, percent, prefs, savePrefs, state} from '../store.js';
 
-// 설정: plain rows on the page background (name · control), grouped under headings.
+// 설정: plain rows on the page background (name · control), grouped under headings in two columns.
 // 판정 기준 and 데이터 apply to everyone (server); 검토 화면 and 화면 표시 are this browser's preferences.
 
 const $ = selector => document.querySelector(selector);
@@ -40,7 +40,8 @@ function render() {
   ].join(''));
   const info = [['앱 버전', config.appVersion || '—'], ['AI 모델', model?.version || config.modelVersion || '—'], ['방식', model?.method || '—'], ['실행 장치', model?.device || '—']];
   const about = group('시스템 정보', '', info.map(([label, value]) => row(label, label, `<span class="setting-value">${escape(value)}</span>`)).join(''));
-  $('#view-settings').innerHTML = `<div class="settings-page">${judgement}${review}${display}${data}${about}</div>`;
+  // Two columns fill the width: shared rules on the left, this browser's preferences and system info on the right.
+  $('#view-settings').innerHTML = `<div class="settings-page"><div class="settings-col">${judgement}${data}</div><div class="settings-col">${review}${display}${about}</div></div>`;
 }
 
 /** Show a short "저장됨" next to the control that changed. */

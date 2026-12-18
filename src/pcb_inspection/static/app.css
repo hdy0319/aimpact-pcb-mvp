@@ -162,7 +162,8 @@ button, input, select, textarea { font: inherit; }
 .callout .ui-icon { margin-top: 2px; }
 
 /* 설정: plain rows on the page background — heading, then name · control rows divided by hairlines */
-.settings-page { display: grid; gap: var(--space-8); max-width: 52rem; padding-bottom: var(--space-6); }
+.settings-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8) clamp(2rem, 4vw, 4.5rem); align-items: start; padding-bottom: var(--space-6); }
+.settings-col { display: grid; gap: var(--space-8); align-content: start; }
 .setting-group > header { display: flex; align-items: center; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-border-strong); }
 .setting-group h2 { font-size: var(--text-lg); font-weight: 800; letter-spacing: -.02em; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); min-height: 3.75rem; border-bottom: 1px solid var(--color-border); }
@@ -332,6 +333,7 @@ button, input, select, textarea { font: inherit; }
   .dash-row--detail > :last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 1240px) {
+  .settings-page { grid-template-columns: minmax(0, 1fr); }
   .app { grid-template-columns: 14.25rem minmax(0, 1fr); }
   .view-workbench { grid-template-columns: minmax(11.875rem, .8fr) minmax(17.5rem, 2fr) minmax(15rem, 1fr); gap: var(--space-3); }
 }
