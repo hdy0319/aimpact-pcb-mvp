@@ -80,8 +80,7 @@ function renderBackup() {
     <div class="export-row">${Icon('file', {size: 28})}<div><b>검사 기록 엑셀</b><small>${state.items.length}건 · 협력사·AI·최종판정, 담당자, 검토 차수 등 19개 열</small></div>
       ${Button({label: '내려받기', icon: 'download', variant: 'secondary', href: '/api/export.xlsx', download: ''})}</div>
     <div class="export-row">${Icon('database', {size: 28})}<div><b>전체 DB 백업</b><small>이미지·판정 이력·매핑을 포함한 SQLite 파일${storage ? ` · ${megabytes(storage.db_bytes)} MB` : ''}</small></div>
-      ${Button({label: '백업 받기', icon: 'download', variant: 'secondary', href: '/api/backup.sqlite3', download: ''})}</div>
-    <p class="guide-note">백업 파일은 <code>run.py --database 파일경로</code>로 실행하면 그대로 열립니다. 선택한 기록만 내보내려면 위 목록에서 고른 뒤 엑셀로 내보내세요.</p>`});
+      ${Button({label: '백업 받기', icon: 'download', variant: 'secondary', href: '/api/backup.sqlite3', download: ''})}</div>`});
 }
 
 async function refreshMeta() {

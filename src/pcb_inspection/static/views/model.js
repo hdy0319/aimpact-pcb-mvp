@@ -24,8 +24,7 @@ function info() {
     ['SHA-256', card.weights ? `<code title="${card.weights.sha256}">${card.weights.sha256.slice(0, 16)}…</code>` : '—'],
   ];
   return Section({title: '사용 중인 모델', actions: Badge({label: card.mode === 'yolo' ? '단일 이미지 탐지' : '기준 이미지 비교', variant: 'info'}),
-    body: `<dl class="info-list">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
-      <p class="guide-note">모델을 바꾸려면 새 가중치를 검증·테스트 평가(<code>scripts/evaluate_detector.py</code>)한 뒤 서버를 다시 시작하세요. 평가 결과의 가중치 해시가 맞아야 신뢰도 기준값이 적용됩니다.</p>`});
+    body: `<dl class="info-list">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`});
 }
 
 function operations() {
@@ -51,19 +50,19 @@ function testMetrics() {
     return Section({title: '성능 평가 결과', body: EmptyState({message: '이 가중치의 평가 결과가 없습니다. scripts/evaluate_detector.py로 평가하면 여기에 표시됩니다.', icon: 'chart'})});
   }
   const s = evaluation.summary;
-  const tile = (label, value, hint) => `<div class="metric-tile"><span>${label}</span><b>${value}</b><small>${hint}</small></div>`;
+  const tile = (label, value) => `<div class="metric-tile"><span>${label}</span><b>${value}</b></div>`;
   const tiles = evaluation.kind === 'detection' ? [
-    tile('위치 재현율', rate(s.location_recall), `결함 ${fraction(s.location_recall)}개 위치 일치`),
-    tile('위치·유형 재현율', rate(s.type_recall), `결함 ${fraction(s.type_recall)}개 유형까지 일치`),
-    tile('정밀도', percent1(s.precision), '검출 중 실제 결함 비율'),
-    tile('F1', s.f1.toFixed(3), '정밀도·재현율 조화평균'),
-    tile('mAP50 / 50–95', `${s.map50.toFixed(3)} / ${s.map50_95.toFixed(3)}`, '표준 객체 탐지 지표'),
-    tile('정상 기판 오검출', `${fraction(s.controls_flagged)}장`, '기준 이미지 대조군에서 1건 이상 검출'),
+    tile('위치 재현율', rate(s.location_recall)),
+    tile('위치·유형 재현율', rate(s.type_recall)),
+    tile('정밀도', percent1(s.precision)),
+    tile('F1', s.f1.toFixed(3)),
+    tile('mAP50 / 50–95', `${s.map50.toFixed(3)} / ${s.map50_95.toFixed(3)}`),
+    tile('정상 기판 오검출', `${fraction(s.controls_flagged)}장`),
   ] : [
-    tile('불량 기판 재현율', percent1(s.recall), '불량 이미지 중 불량으로 판정'),
-    tile('불량 판정 정밀도', percent1(s.precision), '불량 판정 중 실제 불량'),
-    tile('F1', s.f1.toFixed(3), '이미지 단위'),
-    tile('추론 시간', s.cpu_ms_median ? `${s.cpu_ms_median} ms` : '—', 'CPU 중앙값'),
+    tile('불량 기판 재현율', percent1(s.recall)),
+    tile('불량 판정 정밀도', percent1(s.precision)),
+    tile('F1', s.f1.toFixed(3)),
+    tile('추론 시간', s.cpu_ms_median ? `${s.cpu_ms_median} ms` : '—'),
   ];
   return Section({title: '성능 평가 결과', body: `<div class="metric-tiles">${tiles.join('')}</div>`});
 }
