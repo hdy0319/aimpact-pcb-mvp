@@ -18,7 +18,6 @@ function info() {
     ['실행 장치', escape(card.device)],
     ['학습 데이터', card.dataset ? `DeepPCB · 학습 ${card.dataset.train.toLocaleString()} · 검증 ${card.dataset.validation.toLocaleString()} · 테스트 ${card.dataset.test.toLocaleString()}` : '—'],
     ['가중치 파일', card.weights ? `${escape(card.weights.file)} · ${(card.weights.bytes / 1024 / 1024).toFixed(1)} MB` : '—'],
-    ['SHA-256', card.weights ? `<code title="${card.weights.sha256}">${card.weights.sha256.slice(0, 16)}…</code>` : '—'],
   ];
   return Section({title: '사용 중인 모델', actions: Badge({label: card.mode === 'yolo' ? '단일 이미지 탐지' : '기준 이미지 비교', variant: 'info'}),
     body: `<dl class="info-list">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`});
@@ -47,16 +46,16 @@ function testMetrics() {
   const s = evaluation.summary;
   const tile = (label, value) => `<div class="metric-tile"><span>${label}</span><b>${value}</b></div>`;
   const tiles = evaluation.kind === 'detection' ? [
-    tile('위치 재현율', rate(s.location_recall)),
-    tile('위치·유형 재현율', rate(s.type_recall)),
-    tile('정밀도', percent1(s.precision)),
-    tile('F1', s.f1.toFixed(3)),
-    tile('mAP50 / 50–95', `${s.map50.toFixed(3)} / ${s.map50_95.toFixed(3)}`),
+    tile('결함 위치를 찾은 비율', rate(s.location_recall)),
+    tile('위치·유형까지 맞춘 비율', rate(s.type_recall)),
+    tile('검출 중 맞은 비율', percent1(s.precision)),
+    tile('종합 점수', s.f1.toFixed(3)),
+    tile('박스 위치 정확도', percent1(s.map50)),
     tile('정상 기판 오검출', `${fraction(s.controls_flagged)}장`),
   ] : [
-    tile('불량 기판 재현율', percent1(s.recall)),
-    tile('불량 판정 정밀도', percent1(s.precision)),
-    tile('F1', s.f1.toFixed(3)),
+    tile('불량 기판을 찾은 비율', percent1(s.recall)),
+    tile('불량 판정 중 맞은 비율', percent1(s.precision)),
+    tile('종합 점수', s.f1.toFixed(3)),
     tile('추론 시간', s.cpu_ms_median ? `${s.cpu_ms_median} ms` : '—'),
   ];
   return Section({title: '성능 평가 결과', body: `<div class="metric-tiles">${tiles.join('')}</div>`});
@@ -73,7 +72,7 @@ function byType() {
   });
   return Section({title: '불량 유형별 정확도', className: 'model-types', variant: 'flush',
     body: Table({variant: 'compact', rows, minWidth: 560, caption: '유형별 테스트 성능',
-      columns: [{label: '불량 유형'}, {label: 'TP', align: 'end'}, {label: 'FP', align: 'end'}, {label: 'FN', align: 'end'}, {label: '재현율'}, {label: '정밀도'}]})});
+      columns: [{label: '불량 유형'}, {label: '맞게 찾음', align: 'end'}, {label: '잘못 찾음', align: 'end'}, {label: '놓침', align: 'end'}, {label: '찾은 비율'}, {label: '맞은 비율'}]})});
 }
 
 export async function renderModel() {

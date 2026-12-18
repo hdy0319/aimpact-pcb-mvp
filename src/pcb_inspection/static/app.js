@@ -43,7 +43,7 @@ function renderSidebar() {
   $('#sidebar').innerHTML = Sidebar({
     brand: 'AIMPACT', subtitle: 'PCB 품질검사 시스템', items: navItems(), active: state.view,
     status: [healthRow('AI 모델 상태', state.health.server === false ? false : Boolean(config.modelVersion)), healthRow('데이터베이스', state.health.database), healthRow('저장소', state.health.database), healthRow('서버 상태', state.health.server)],
-    note: '<strong>로컬 PoC</strong>AOI 후 최종판정 보조 · 기록은 이 PC에 저장',
+    note: '<strong>시범 운영 버전</strong>AI가 먼저 판정하고 담당자가 최종 확정합니다',
   });
 }
 

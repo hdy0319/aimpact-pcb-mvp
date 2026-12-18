@@ -90,5 +90,5 @@ def normalized(row, mapping):
         record["inspected_at"] = datetime.fromisoformat(value).isoformat(timespec="seconds")
     except ValueError as exc:
         raise ValueError("검사일시는 YYYY-MM-DD 또는 YYYY-MM-DD HH:MM:SS 형식으로 입력하세요.") from exc
-    record["process"] = record["process"] or "AOI 최종 검사"
+    record["process"] = record["process"] or "최종 외관 검사"
     return record

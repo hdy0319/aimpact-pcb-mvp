@@ -204,7 +204,7 @@ export function mountImporter(root) {
             <div id="validation-table"></div>
             <div class="wizard-options">
               ${Checkbox({label: '이 협력사의 매핑 저장', name: 'save_template', value: '1', checked: true})}
-              ${Field({label: '검사 영역(ROI)', optional: true, hint: '0~1 사이의 x, y, 너비, 높이. 비우면 이미지 전체를 검사합니다.', control: Input({name: 'roi', placeholder: '예: 0.1, 0.1, 0.8, 0.8', autocomplete: 'off'})})}
+              ${Field({label: '검사 영역', optional: true, hint: '비우면 이미지 전체를 검사합니다', control: Input({name: 'roi', placeholder: '예: 0.1, 0.1, 0.8, 0.8', autocomplete: 'off'})})}
             </div>
             <div class="form-actions">${Button({label: '이전', variant: 'ghost', attrs: {'data-goto': '1'}})}${Button({label: '가져오기 및 분석', variant: 'primary', type: 'submit', attrs: {id: 'submit-import'}})}</div>
           </div>

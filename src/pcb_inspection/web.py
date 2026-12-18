@@ -341,7 +341,7 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
             return jsonify(id=existing["id"])
         record = {"external_id": external_id, "supplier": supplier, "product": "PCB",
                   "inspected_at": datetime.now(timezone(timedelta(hours=9))).isoformat(timespec="seconds"),
-                  "process": "AOI 최종 검사", "batch": "", "reported_result": "", "reported_type": "",
+                  "process": "최종 외관 검사", "batch": "", "reported_result": "", "reported_type": "",
                   "image_file": filename, "reference_file": ref_name, "data_source": "단일 검사 이미지"}
         prepared = attach_images(record, content, ref_content, artifact)
         with db() as conn:
@@ -446,7 +446,7 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
             raise ValueError("공통 항목 매핑을 확인하세요.")
         roi = json.loads(request.form.get("roi", "null"))
         if roi is not None and (not isinstance(roi, list) or len(roi) != 4 or any(type(value) not in (int, float) or not 0 <= value <= 1 for value in roi)):
-            raise ValueError("ROI는 0~1 범위의 x, y, 너비, 높이 값 네 개가 필요합니다.")
+            raise ValueError("검사 영역은 0~1 범위의 x, y, 너비, 높이 값 네 개로 입력하세요.")
         files = {}
         for file in request.files.getlist("images"):
             filename = (file.filename or "").replace("\\", "/").split("/")[-1]

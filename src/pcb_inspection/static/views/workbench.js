@@ -67,7 +67,7 @@ export function renderViewer() {
     return;
   }
   const paired = state.mode === 'compare';
-  const source = item.data_source.startsWith('DeepPCB') ? (item.external_id.endsWith('-CTRL') ? 'DeepPCB · 정상 대조군' : 'DeepPCB · 연구 샘플') : item.data_source;
+  const source = item.data_source.startsWith('DeepPCB') ? (item.external_id.endsWith('-CTRL') ? 'DeepPCB · 정상 기판' : 'DeepPCB · 예제') : item.data_source;
   const selected = Number.isInteger(state.focus) ? item.signals[state.focus] : null;
   const modes = Tabs({name: 'mode', variant: 'segment', value: state.mode, label: '이미지 보기', items: [
     {value: 'inspect', label: '검사 이미지'},
@@ -82,7 +82,7 @@ export function renderViewer() {
     actions: Badge({label: source, variant: 'neutral'}),
     body: `<div class="viewer-toolbar">${modes}<div class="viewer-actions">${tools}</div></div>
       <div class="imaging ${paired ? 'paired' : ''}">${plate(item, 'test', state.mode === 'difference')}${paired ? plate(item, 'reference') : ''}</div>
-      <div class="viewer-foot"><span>${item.width} × ${item.height} px${item.roi ? ' · ROI 지정' : ''}</span><span>${selected ? `선택 위치 (${selected.box[0]}, ${selected.box[1]}) px` : '후보를 선택해 확대'}</span></div>
+      <div class="viewer-foot"><span>${item.width} × ${item.height} px${item.roi ? ' · 검사 영역 지정' : ''}</span><span>${selected ? `선택 위치 (${selected.box[0]}, ${selected.box[1]}) px` : '후보를 선택해 확대'}</span></div>
       <div class="signals"><div class="signals-head"><h3>검출된 결함</h3><span class="muted">${item.signals.length}곳</span></div>${signals}</div>`});
 }
 
