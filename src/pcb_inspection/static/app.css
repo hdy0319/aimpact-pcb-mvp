@@ -162,7 +162,7 @@ button, input, select, textarea { font: inherit; }
 .callout .ui-icon { margin-top: 2px; }
 
 /* 설정: plain rows on the page background — heading, then name · control rows divided by hairlines */
-.settings-page { display: grid; grid-template-columns: minmax(0, 52rem) minmax(13rem, 20rem); justify-content: space-between; gap: var(--space-8); align-items: start; }
+.settings-page { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: var(--space-8); align-items: start; }
 .settings-col { display: grid; gap: var(--space-6); align-content: start; }
 .settings-about { padding-top: 0.25rem; color: var(--color-ink-muted); opacity: .85; }
 .settings-about h2 { margin-bottom: var(--space-2); font-size: var(--text-md); font-weight: 700; color: var(--color-ink-secondary); }

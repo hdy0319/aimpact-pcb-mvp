@@ -38,7 +38,7 @@ function render() {
     row('backup', '전체 DB 백업', Button({label: '백업 받기', icon: 'download', variant: 'secondary', size: 'sm', href: '/api/backup.sqlite3', download: ''})),
     row('reset', '데모 데이터로 초기화', Button({label: '초기화', variant: 'danger', size: 'sm', attrs: {id: 'reset-demo'}})),
   ].join(''));
-  const info = [['앱 버전', config.appVersion || '—'], ['AI 모델', model?.version || config.modelVersion || '—'], ['방식', model?.method || '—'], ['실행 장치', model?.device || '—']];
+  const info = [['앱 버전', config.appVersion || '—'], ['AI 모델', model?.version || config.modelVersion || '—'], ['실행 장치', model?.device || '—']];
   const about = `<aside class="settings-about" aria-label="시스템 정보"><h2>시스템 정보</h2><dl>${info.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></aside>`;
   // Settings in one column on the left; read-only 시스템 정보 sits quietly in the space on the right.
   $('#view-settings').innerHTML = `<div class="settings-page"><div class="settings-col">${judgement}${review}${display}${data}</div>${about}</div>`;
