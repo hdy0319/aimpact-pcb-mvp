@@ -43,6 +43,9 @@ CREATE TABLE IF NOT EXISTS reviews (
 CREATE TABLE IF NOT EXISTS templates (
  supplier TEXT PRIMARY KEY, mapping TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS settings (
+ key TEXT PRIMARY KEY, value TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS defect_types (
  type INTEGER PRIMARY KEY, display_name TEXT NOT NULL, description TEXT NOT NULL
 );
@@ -65,6 +68,35 @@ def db():
         g.db.row_factory = sqlite3.Row
         g.db.execute("PRAGMA foreign_keys=ON")
     return g.db
+
+
+AUTO_REVIEWER = "AI 자동 확정"
+DEFAULT_SETTINGS = {"review_cutoff": 0.7, "auto_confirm": True}
+
+
+def get_settings():
+    saved = {row["key"]: json.loads(row["value"]) for row in db().execute("SELECT key, value FROM settings")}
+    return {**DEFAULT_SETTINGS, **{key: value for key, value in saved.items() if key in DEFAULT_SETTINGS}}
+
+
+def auto_confirm():
+    """Confirm the AI draft of every unreviewed record whose AI 신뢰도 clears the 재검토 기준.
+
+    Records below the cutoff, without a score (e.g. YOLO found nothing) or waiting for a reference image
+    stay open for a person; the review entry is marked with AUTO_REVIEWER so people can tell them apart.
+    """
+    settings = get_settings()
+    if not settings["auto_confirm"]:
+        return 0
+    cutoff = settings["review_cutoff"]
+    rows = db().execute("""SELECT id, ai_result, ai_types, score FROM inspections i
+        WHERE ai_result IN ('OK', 'NG') AND score IS NOT NULL AND score >= ?
+          AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.inspection_id = i.id)""", (cutoff,)).fetchall()
+    for row in rows:
+        kinds = json.loads(row["ai_types"]) if row["ai_result"] == "NG" else []
+        review_entry(row["id"], 1, row["ai_result"], kinds, AUTO_REVIEWER,
+                     f"AI 신뢰도 {row['score']:.1%}가 재검토 기준 {cutoff:.0%} 이상이라 자동 확정")
+    return len(rows)
 
 
 def class_names():
@@ -184,6 +216,8 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
         db().executescript(SCHEMA)
         if load_demo:
             seed(assets, artifact)
+        with db():
+            auto_confirm()
 
     try:
         app_version = version("aimpact-pcb-mvp")
@@ -197,6 +231,25 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
                                model_version=artifact["version"], app_version=app_version)
 
     card = describe(artifact["version"], assets, weights, confidence)
+
+    @app.get("/api/settings")
+    def read_settings():
+        return jsonify(get_settings())
+
+    @app.put("/api/settings")
+    def update_settings():
+        payload = request.get_json()
+        if not isinstance(payload, dict):
+            raise ValueError("설정 값을 확인하세요.")
+        cutoff, enabled = payload.get("review_cutoff"), payload.get("auto_confirm")
+        if type(cutoff) not in (int, float) or not 0.3 <= cutoff <= 0.95 or type(enabled) is not bool:
+            raise ValueError("재검토 기준은 30~95% 사이로 입력하세요.")
+        with db() as conn:
+            for key, value in (("review_cutoff", round(cutoff, 2)), ("auto_confirm", enabled)):
+                conn.execute("INSERT INTO settings VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                             (key, json.dumps(value)))
+            confirmed = auto_confirm()
+        return jsonify(**get_settings(), confirmed=confirmed)
 
     @app.get("/api/model")
     def model():
@@ -255,12 +308,13 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
             item_id = insert(prepared)
             if item_id is None:
                 item_id = conn.execute(lookup, (supplier, external_id)).fetchone()["id"]
+            auto_confirm()
         return jsonify(id=item_id)
 
     @app.get("/api/inspections")
     def inspections():
         rows = db().execute(SUMMARY + " ORDER BY i.inspected_at DESC, i.id DESC")
-        return jsonify(items=[serialize(row) for row in rows], classes=class_names())
+        return jsonify(items=[serialize(row) for row in rows], classes=class_names(), settings=get_settings())
 
     @app.get("/api/inspections/<int:item_id>")
     def detail(item_id):
@@ -375,6 +429,7 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
                 raise ValueError(f"{index}행 · {exc}") from exc
         with db() as conn:
             ids = [item_id for item_id in map(insert, prepared) if item_id is not None]
+            auto_confirm()
             if request.form.get("save_template") == "1":
                 conn.execute("INSERT INTO templates VALUES (?,?) ON CONFLICT(supplier) DO UPDATE SET mapping=excluded.mapping",
                              (supplier, json.dumps(mapping, ensure_ascii=False)))

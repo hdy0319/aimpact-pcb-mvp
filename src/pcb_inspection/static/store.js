@@ -7,14 +7,10 @@ export const config = {singleImage: body.singleImage === 'true', modelVersion: b
 
 export const state = {
   items: [], classes: {}, item: null, selected: null, queue: 'all', view: 'dashboard',
-  mode: 'inspect', focus: null, zoom: 1, cutoff: .7, showBoxes: true,
+  mode: 'inspect', focus: null, zoom: 1, cutoff: .7, autoConfirm: true, showBoxes: true,
   filters: {start: '', end: '', product: ''}, recent: 'all', trendDays: 7, historyType: null, uploadTab: 'images',
   health: {database: null, server: null}, loaded: false,
 };
-try {
-  const saved = Number(localStorage.getItem('aimpact-cutoff'));
-  if (saved >= .3 && saved <= .95) state.cutoff = saved;
-} catch (_) {}
 
 export async function api(url, options) {
   let resp;
@@ -43,6 +39,11 @@ export const shortDateTime = value => escape(value ? value.replace('T', ' ').sli
 export const dayOf = item => item.inspected_at.slice(0, 10);
 export const defectClasses = () => Object.entries(state.classes).filter(([id]) => id !== '0').map(([id, name]) => [Number(id), name]);
 export const typeNames = values => (values ?? []).map(kind => escape(state.classes[kind])).join(', ') || '—';
+/** Records the server confirmed on its own (AI 신뢰도 ≥ 재검토 기준); people only review the rest. */
+export const AUTO_REVIEWER = 'AI 자동 확정';
+export const isAutoConfirmed = item => item.reviewer === AUTO_REVIEWER;
+/** Records a person judged — the only ones that say anything about AI accuracy. */
+export const humanReviewed = item => Boolean(item.final_result) && !isAutoConfirmed(item) && item.ai_result !== 'WAIT';
 export const needsReview = item => !item.final_result && (item.ai_result === 'WAIT' || item.score === null || item.score < state.cutoff);
 export const isDetector = item => item.model_version.startsWith('pcb-yolo');
 export const currentTypes = item => item.final_result ? item.final_types || [] : item.ai_types || [];
@@ -86,6 +87,8 @@ export async function loadItems() {
     const data = await api('/api/inspections');
     state.items = data.items;
     state.classes = data.classes;
+    state.cutoff = data.settings.review_cutoff;
+    state.autoConfirm = data.settings.auto_confirm;
     state.health.database = true;
     state.loaded = true;
   } catch (error) {

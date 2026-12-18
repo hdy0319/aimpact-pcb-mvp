@@ -3,7 +3,7 @@ import {BarList} from '../components/charts/bar-list.js';
 import {Donut} from '../components/charts/donut.js';
 import {LineLegend, mountLineChart} from '../components/charts/line-chart.js';
 import {
-  api, badgeVariant, confidence, currentTypes, dayOf, filterBounds, filteredItems, percent1, route, shiftDay, shortDateTime,
+  api, badgeVariant, confidence, currentTypes, humanReviewed, dayOf, filterBounds, filteredItems, percent1, route, shiftDay, shortDateTime,
   state, status, statusLabels, typeColor,
 } from '../store.js';
 
@@ -17,7 +17,7 @@ const trendSeries = [
 
 function metrics(items) {
   const done = items.filter(item => item.final_result);
-  const comparable = done.filter(item => item.ai_result !== 'WAIT');
+  const comparable = items.filter(humanReviewed);
   return {
     total: items.length,
     OK: items.filter(item => status(item) === 'OK').length,

@@ -9,7 +9,7 @@ import {bindSettings, renderSettings} from './views/settings.js';
 import {renderUpload} from './views/upload.js';
 import {renderTypes} from './views/types.js';
 import {renderModel, resizeModel} from './views/model.js';
-import {bindWorkbench, openItem, renderQueue, renderReview, renderWorkbench, selectItem} from './views/workbench.js';
+import {bindWorkbench, openItem, renderQueue, renderWorkbench, selectItem} from './views/workbench.js';
 
 const $ = selector => document.querySelector(selector);
 
@@ -104,7 +104,7 @@ function bindShell() {
   bindMarkTooltip($('#view-dashboard'));
   bindWorkbench();
   bindHistory();
-  bindSettings(() => { renderQueue(); renderReview(); });
+  bindSettings();
   window.addEventListener('hashchange', showPage);
   let resizeTimer;
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { resizeDashboard(); resizeModel(); }, 120); });

@@ -1,6 +1,6 @@
 import {Badge, EmptyState, Section, Table, escape} from '../components/ui/index.js';
 import {LineLegend, mountLineChart} from '../components/charts/line-chart.js';
-import {api, dayOf, needsReview, percent1, shiftDay, state, typeColor} from '../store.js';
+import {api, dayOf, humanReviewed, needsReview, percent1, shiftDay, state, typeColor} from '../store.js';
 
 // 모델 관리: the model that is loaded right now, how it scored on the held-out test, and how it is doing here.
 
@@ -30,7 +30,7 @@ function info() {
 function operations() {
   const items = state.items;
   const timed = items.filter(item => item.ms !== null && item.ms !== undefined);
-  const done = items.filter(item => item.final_result && item.ai_result !== 'WAIT');
+  const done = items.filter(humanReviewed);
   const agree = done.filter(item => item.final_result === item.ai_result).length;
   const today = new Date().toISOString().slice(0, 10);
   const week = items.filter(item => dayOf(item) > shiftDay(today, -7)).length;

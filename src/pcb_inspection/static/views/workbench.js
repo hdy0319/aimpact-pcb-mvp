@@ -2,7 +2,7 @@ import {
   Badge, Button, Card, Chip, Choice, EmptyState, Field, Input, Section, Tabs, Textarea, escape, setButtonLoading, showToast,
 } from '../components/ui/index.js';
 import {
-  api, badgeVariant, confidence, defectClasses, displayDate, isDetector, labels, loadItems, needsReview, percent, route, state, status, typeNames,
+  api, badgeVariant, confidence, defectClasses, displayDate, isAutoConfirmed, isDetector, labels, loadItems, needsReview, percent, route, state, status, typeNames,
 } from '../store.js';
 import {forgetDetail} from './dashboard.js';
 
@@ -26,7 +26,7 @@ export function renderQueue() {
   $('#queue').innerHTML = Section({title: '검사 목록', meta: `${rows.length}건`, variant: 'flush', className: 'queue-section ui-section--divided',
     body: `<div class="queue-filters">${tabs}</div><div class="queue-items">${rows.map(item => {
       const key = status(item);
-      const caption = item.final_result ? '완료' : key === 'WAIT' ? '재검토' : labels[item.ai_result];
+      const caption = item.final_result ? (isAutoConfirmed(item) ? 'AI 확정' : '완료') : key === 'WAIT' ? '재검토' : labels[item.ai_result];
       return `<button class="queue-row" type="button" data-id="${item.id}" aria-pressed="${state.selected === item.id}">
         <span class="thumb"><img loading="lazy" alt="" src="${route(item.id)}/image/test"></span>
         <span class="queue-text"><strong>${escape(item.product)}</strong><small>${escape(item.external_id)}</small><small>${escape(item.supplier)}</small></span>
@@ -94,12 +94,13 @@ export function renderReview() {
   const scoreHelp = item.ai_result === 'WAIT' ? '정렬된 기준 이미지 필요' : item.score === null ? '검출 결과 없음' : `AI 신뢰도 ${confidence(item.score)}`;
   const startingResult = item.final_result || (item.ai_result === 'WAIT' ? '' : item.ai_result);
   const chosen = item.final_types || item.ai_types;
-  const progress = item.final_result ? Badge({label: '검토 완료', variant: 'info'}) : Badge({label: needsReview(item) ? '재검토 필요' : '검토 대기', variant: 'wait'});
+  const auto = isAutoConfirmed(item);
+  const progress = item.final_result ? Badge({label: auto ? 'AI 자동 확정' : '검토 완료', variant: 'info'}) : Badge({label: needsReview(item) ? '재검토 필요' : '검토 대기', variant: 'wait'});
   const aiCard = Card({variant: 'muted', padding: 'sm', className: 'ai-card', body: `
     <div class="ai-card__head"><h3>AI 판정</h3>${Badge({label: labels[item.ai_result], variant: badgeVariant(item.ai_result)})}</div>
     <strong>${typeNames(item.ai_types)}</strong><div class="muted small">${scoreHelp}${item.ms === null ? '' : ` · CPU ${item.ms.toFixed(1)} ms`}</div>`});
-  const history = item.history.length ? `<details class="audit"><summary>판정 이력 ${item.history.length}건</summary><ul>${item.history.map(entry =>
-    `<li><b>${entry.revision}차 · ${labels[entry.result]} · ${escape(entry.reviewer)}</b><br><span>${displayDate(entry.created_at)} UTC</span>${entry.note ? `<p>${escape(entry.note)}</p>` : ''}</li>`).join('')}</ul></details>` : '';
+  const history = `<details class="audit"><summary>판정 이력 ${item.history.length}건</summary>${item.history.length ? `<ul>${item.history.map(entry =>
+    `<li><b>${entry.revision}차 · ${labels[entry.result]} · ${escape(entry.reviewer)}</b><br><span>${displayDate(entry.created_at)} UTC</span>${entry.note ? `<p>${escape(entry.note)}</p>` : ''}</li>`).join('')}</ul>` : '<p class="audit__empty">아직 판정하지 않았습니다.</p>'}</details>`;
   $('#review').innerHTML = Section({title: '최종 판정', actions: progress, className: 'review-section ui-section--divided', body: `
     ${aiCard}
     <dl class="facts"><div><dt>협력사 판정</dt><dd>${escape(labels[item.reported_result] || item.reported_result || '—')}${item.reported_type ? ` · ${escape(item.reported_type)}` : ''}</dd></div>
@@ -111,8 +112,8 @@ export function renderReview() {
         ${Choice({type: 'radio', name: 'result', value: 'NG', label: '불량', checked: startingResult === 'NG', required: true, variant: 'tile', tone: 'ng'})}</div></fieldset>
       <fieldset id="review-types" ${startingResult !== 'NG' ? 'hidden disabled' : ''}><legend>불량유형</legend><div class="type-choices">${defectClasses().map(([id, name]) =>
         Choice({name: 'kind', value: id, label: name, checked: chosen.includes(id)})).join('')}</div></fieldset>
-      ${Field({label: '담당자', required: true, control: Input({name: 'reviewer', placeholder: '담당자 이름', value: item.reviewer === '데모 담당자' ? '' : item.reviewer || '', required: true, maxlength: 60})})}
-      ${Field({label: '검토 메모', optional: true, className: 'review-note', control: Textarea({name: 'note', rows: 3, maxlength: 500, placeholder: '이미지에서 확인한 근거를 기록하세요', value: item.note === '공개 라벨 기반 시연용 검토 기록' ? '' : item.note || ''})})}
+      ${Field({label: '담당자', required: true, control: Input({name: 'reviewer', placeholder: '담당자 이름', value: item.reviewer === '데모 담당자' || auto ? '' : item.reviewer || '', required: true, maxlength: 60})})}
+      ${Field({label: '검토 메모', optional: true, className: 'review-note', control: Textarea({name: 'note', rows: 3, maxlength: 500, placeholder: '이미지에서 확인한 근거를 기록하세요', value: item.note === '공개 라벨 기반 시연용 검토 기록' || auto ? '' : item.note || ''})})}
       ${Button({label: '최종판정 저장', variant: 'primary', type: 'submit', block: true})}
     </form>`});
 }

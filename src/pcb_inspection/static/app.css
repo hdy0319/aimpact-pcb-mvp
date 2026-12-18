@@ -124,6 +124,7 @@ button, input, select, textarea { font: inherit; }
 .audit li { padding: var(--space-2) 0; overflow-wrap: anywhere; }
 .audit li + li { border-top: 1px solid var(--color-border); }
 .audit li span { color: var(--color-ink-muted); font-size: var(--text-sm); }
+.audit__empty { margin: var(--space-2) 0 0; color: var(--color-ink-muted); font-size: var(--text-sm); }
 
 /* 검사 결과 (history) */
 .history-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); padding: var(--space-4) var(--space-5) 0; }
@@ -139,6 +140,7 @@ button, input, select, textarea { font: inherit; }
 .cutoff output { float: right; color: var(--color-primary); font-weight: 800; font-variant-numeric: tabular-nums; }
 .cutoff .ui-field__label { display: block; }
 .cutoff .ui-field__hint { white-space: normal; }
+.cutoff { display: grid; gap: var(--space-4); }
 
 /* 데이터 가져오기 dialog */
 /* Page grids shared by 이미지 업로드 · 데이터 관리 (cards in a row always share one height) */
