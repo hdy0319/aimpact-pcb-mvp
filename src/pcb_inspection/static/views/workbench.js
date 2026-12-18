@@ -2,7 +2,7 @@ import {
   Badge, Button, Card, Chip, Choice, EmptyState, Field, Input, Section, Tabs, Textarea, escape, setButtonLoading, showToast,
 } from '../components/ui/index.js';
 import {
-  api, badgeVariant, confidence, prefs, savePrefs, defectClasses, displayDate, isAutoConfirmed, isDetector, labels, loadItems, needsReview, percent, route, state, status, typeNames,
+  api, badgeVariant, confidence, prefs, savePrefs, statusLabels, defectClasses, displayDate, isAutoConfirmed, isDetector, labels, loadItems, percent, route, state, status, typeNames,
 } from '../store.js';
 import {forgetDetail} from './dashboard.js';
 
@@ -26,7 +26,8 @@ export function renderQueue() {
   $('#queue').innerHTML = Section({title: '검사 목록', meta: `${rows.length}건`, variant: 'flush', className: 'queue-section ui-section--divided',
     body: `<div class="queue-filters">${tabs}</div><div class="queue-items">${rows.map(item => {
       const key = status(item);
-      const caption = item.final_result ? (isAutoConfirmed(item) ? 'AI 확정' : '완료') : key === 'WAIT' ? '재검토' : labels[item.ai_result];
+      // The tag is the judgement itself: 정상 (green) · 불량 (red) · 재검토 (amber, waiting for a person).
+      const caption = statusLabels[key];
       return `<button class="queue-row" type="button" data-id="${item.id}" aria-pressed="${state.selected === item.id}">
         <span class="thumb"><img loading="lazy" alt="" src="${route(item.id)}/image/test"></span>
         <span class="queue-text"><strong>${escape(item.product)}</strong><small>${escape(item.external_id)}</small><small>${escape(item.supplier)}</small></span>
@@ -95,7 +96,8 @@ export function renderReview() {
   const startingResult = item.final_result || (item.ai_result === 'WAIT' ? '' : item.ai_result);
   const chosen = item.final_types || item.ai_types;
   const auto = isAutoConfirmed(item);
-  const progress = item.final_result ? Badge({label: auto ? 'AI 자동 확정' : '검토 완료', variant: 'info'}) : Badge({label: needsReview(item) ? '재검토 필요' : '검토 대기', variant: 'wait'});
+  const verdict = status(item);
+  const progress = Badge({label: statusLabels[verdict], variant: badgeVariant(verdict)});
   const aiCard = Card({variant: 'muted', padding: 'sm', className: 'ai-card', body: `
     <div class="ai-card__head"><h3>AI 판정</h3>${Badge({label: labels[item.ai_result], variant: badgeVariant(item.ai_result)})}</div>
     <strong title="${typeNames(item.ai_types)}">${typeNames(item.ai_types)}</strong><div class="muted small">${scoreHelp}${item.ms === null ? '' : ` · CPU ${item.ms.toFixed(1)} ms`}</div>`});
