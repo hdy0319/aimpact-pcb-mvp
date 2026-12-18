@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import sys
@@ -30,6 +31,8 @@ def main():
     weights = ROOT / args.weights if args.detector == "yolo" else None
     if weights is not None and not weights.is_file():
         parser.error("PCB detector weights are missing. Follow docs/PCB_DETECTOR.md to train the model.")
+    if weights is not None and importlib.util.find_spec("ultralytics") is None:
+        parser.error("YOLO 실행 패키지가 없습니다. 먼저 .venv/bin/pip install \".[detector]\" 를 실행하세요.")
     if weights is None and not (assets_path / "model.joblib").is_file():
         parser.error("PCB assets are missing. Follow the preparation instructions in docs/PCB_BENCHMARK.md.")
     if not args.empty and not (assets_path / "samples.json").is_file():

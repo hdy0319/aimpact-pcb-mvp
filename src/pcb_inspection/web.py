@@ -71,7 +71,7 @@ def db():
 
 
 AUTO_REVIEWER = "AI 자동 확정"
-DEFAULT_SETTINGS = {"review_cutoff": 0.7, "auto_confirm": True, "auto_confirm_clean": False, "require_note_ng": False}
+DEFAULT_SETTINGS = {"review_cutoff": 0.7, "auto_confirm": True, "auto_confirm_clean": True, "require_note_ng": False}
 
 
 def get_settings():
@@ -100,6 +100,27 @@ def auto_confirm():
         note = (f"AI 신뢰도 {row['score']:.1%}가 재검토 기준 {cutoff:.0%} 이상이라 자동 확정" if row["score"] is not None
                 else "AI가 결함을 찾지 못해 정상으로 자동 확정")
         review_entry(row["id"], 1, row["ai_result"], kinds, AUTO_REVIEWER, note)
+    return len(rows)
+
+
+def reanalyze_stale(artifact):
+    """Re-run the current model on records an older model judged and no person has reviewed yet.
+
+    Switching from the 기준 이미지 비교 model to YOLO would otherwise leave single-image uploads stuck
+    at 판정 보류, and re-uploading the same file only reopens that record. Automatic confirmations made
+    from the old model's output are dropped first; human reviews are never touched.
+    """
+    rows = db().execute("""SELECT id, test_image, reference_image, roi FROM inspections i
+        WHERE model_version != ? AND NOT EXISTS (
+          SELECT 1 FROM reviews r WHERE r.inspection_id = i.id AND r.reviewer != ?)""",
+        (artifact["version"], AUTO_REVIEWER)).fetchall()
+    for row in rows:
+        test = read_image(row["test_image"])
+        reference = read_image(row["reference_image"]) if row["reference_image"] is not None else None
+        ai = artifact["infer"](test, reference, json.loads(row["roi"]) if row["roi"] else None)
+        db().execute("DELETE FROM reviews WHERE inspection_id=?", (row["id"],))
+        db().execute("UPDATE inspections SET ai_result=?, ai_types=?, score=?, signals=?, ms=?, model_version=? WHERE id=?",
+                     (ai["result"], json.dumps(ai["types"]), ai["score"], json.dumps(ai["signals"]), ai["ms"], artifact["version"], row["id"]))
     return len(rows)
 
 
@@ -221,6 +242,7 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
         if load_demo:
             seed(assets, artifact)
         with db():
+            reanalyze_stale(artifact)
             auto_confirm()
 
     try:
