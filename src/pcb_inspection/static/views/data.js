@@ -1,44 +1,26 @@
 import {
-  Badge, Button, Dialog, EmptyState, Icon, Input, Section, Select, StatCard, Table, bindDialog, escape, setButtonLoading, showToast,
+  Badge, Button, Dialog, Icon, Input, Section, Select, StatCard, Table, bindDialog, escape, showToast,
 } from '../components/ui/index.js';
-import {api, badgeVariant, dayOf, displayDate, labels, loadItems, shiftDay, state} from '../store.js';
+import {api, badgeVariant, dayOf, displayDate, labels, loadItems, state} from '../store.js';
 
-// 데이터 관리: everything already stored — find and clean up records, check data quality, back up.
+// 데이터 관리: everything already stored — find and clean up records, see suppliers, back up.
 // (Bringing data in lives on 이미지 업로드.)
 
 const $ = selector => document.querySelector(selector);
 const selected = new Set();
-const view = {query: '', supplier: '', review: '', check: ''};
+const view = {query: '', supplier: '', review: ''};
 const PAGE = 200;
 let storage = null;
-let catalog = {templates: [], fields: {}};
 let mounted = false;
 
 const megabytes = bytes => `${(bytes / 1024 / 1024).toFixed(1)}`;
-const today = () => new Date().toISOString().slice(0, 10);
-
-/** Data quality checks: each one is a filter the record table can apply. */
-const checks = [
-  {key: 'reported', label: '협력사 판정과 AI 판정이 다름', hint: '협력사 AOI 결과를 다시 확인할 후보',
-    test: item => ['OK', 'NG'].includes(item.reported_result) && ['OK', 'NG'].includes(item.ai_result) && item.reported_result !== item.ai_result},
-  {key: 'overruled', label: '담당자가 AI 판정을 뒤집음', hint: '모델 개선에 쓸 오판정 사례',
-    test: item => item.final_result && item.ai_result !== 'WAIT' && item.final_result !== item.ai_result},
-  {key: 'stale', label: '7일 넘게 검토되지 않음', hint: '검사일 기준 7일이 지난 미검토 기록',
-    test: item => !item.final_result && dayOf(item) < shiftDay(today(), -7)},
-  {key: 'batch', label: '로트 정보 없음', hint: '추적이 어려운 기록',
-    test: item => !item.batch},
-  {key: 'reference', label: '기준 이미지 없음', hint: '나란히 비교·차이 보기를 쓸 수 없음',
-    test: item => !item.reference_file},
-];
 
 function filtered() {
   const query = view.query.trim().toLowerCase();
-  const check = checks.find(entry => entry.key === view.check);
   return state.items.filter(item =>
     (!query || [item.external_id, item.image_file, item.product, item.supplier].some(value => String(value).toLowerCase().includes(query)))
     && (!view.supplier || item.supplier === view.supplier)
-    && (!view.review || (view.review === 'done') === Boolean(item.final_result))
-    && (!check || check.test(item)));
+    && (!view.review || (view.review === 'done') === Boolean(item.final_result)));
 }
 
 function renderStats() {
@@ -50,7 +32,6 @@ function renderStats() {
       sub: storage ? `DB 파일 ${megabytes(storage.db_bytes)} MB` : '', state: storage ? 'ready' : 'loading'}),
     StatCard({label: '판정 이력', value: (storage?.reviews ?? 0).toLocaleString(), unit: '건', icon: 'clipboard', tone: 'green',
       sub: `최종판정 완료 ${done}건 · 미검토 ${state.items.length - done}건`, state: storage ? 'ready' : 'loading'}),
-    StatCard({label: '저장된 열 매핑', value: catalog.templates.length, unit: '개', icon: 'file', tone: 'amber', sub: '협력사별 CSV 열 연결'}),
   ].join('');
 }
 
@@ -59,9 +40,7 @@ function renderRecords() {
   const visible = rows.slice(0, PAGE);
   for (const id of [...selected]) if (!state.items.some(item => item.id === id)) selected.delete(id);
   const allChecked = visible.length > 0 && visible.every(item => selected.has(item.id));
-  const check = checks.find(entry => entry.key === view.check);
-  $('#data-count').innerHTML = `${rows.length.toLocaleString()}건${rows.length > PAGE ? ` 중 ${PAGE}건 표시` : ''}
-    ${check ? `<span class="filter-chip">점검: ${escape(check.label)}<button type="button" data-clear-check aria-label="점검 필터 해제">${Icon('close', {size: 14})}</button></span>` : ''}`;
+  $('#data-count').textContent = `${rows.length.toLocaleString()}건${rows.length > PAGE ? ` 중 ${PAGE}건 표시` : ''}`;
   $('#data-bulk').hidden = !selected.size;
   $('#data-bulk-count').textContent = `${selected.size}건 선택됨`;
   $('#data-records').innerHTML = Table({variant: 'compact', minWidth: 940, caption: '저장된 검사 기록', empty: '조건에 맞는 검사 기록이 없습니다.',
@@ -77,17 +56,6 @@ function renderRecords() {
       <td class="is-end">${Button({label: '삭제', icon: 'trash', iconOnly: true, variant: 'ghost', size: 'sm', attrs: {'data-delete': item.id}})}</td></tr>`)});
   const head = $('#data-records thead th');
   if (head) head.innerHTML = `<input type="checkbox" data-select-all ${allChecked ? 'checked' : ''} aria-label="보이는 기록 모두 선택">`;
-}
-
-function renderQuality() {
-  $('#data-quality').innerHTML = Section({title: '데이터 품질 점검', subtitle: '정리하거나 다시 확인할 기록을 찾아 줍니다. 보기를 누르면 위 목록이 걸러집니다.',
-    body: `<ul class="check-list">${checks.map(entry => {
-      const count = state.items.filter(entry.test).length;
-      return `<li class="${count ? '' : 'is-clear'}"><span class="check-list__icon">${Icon(count ? 'alert' : 'check-circle', {size: 18})}</span>
-        <span class="check-list__text"><b>${escape(entry.label)}</b><small>${escape(entry.hint)}</small></span>
-        <b class="check-list__count">${count}건</b>
-        ${Button({label: '보기', variant: 'secondary', size: 'sm', disabled: !count, attrs: {'data-check': entry.key}})}</li>`;
-    }).join('')}</ul>`});
 }
 
 function renderSuppliers() {
@@ -107,17 +75,6 @@ function renderSuppliers() {
       columns: [{label: '협력사'}, {label: '건수', align: 'end'}, {label: '검사 기간'}, {label: '검토 진행'}, {label: '', align: 'end'}]})});
 }
 
-function renderTemplates() {
-  const body = catalog.templates.length ? `<ul class="template-list">${catalog.templates.map(template => {
-    const pairs = Object.entries(template.mapping).filter(([, column]) => column);
-    return `<li><div class="template-list__head"><b>${escape(template.supplier)}</b><span>
-        ${Button({label: '가져오기에 사용', variant: 'link', size: 'sm', iconAfter: 'chevron-right', attrs: {'data-use-template': template.supplier}})}
-        ${Button({label: '매핑 삭제', icon: 'trash', iconOnly: true, variant: 'ghost', size: 'sm', attrs: {'data-delete-template': template.supplier}})}</span></div>
-      <dl>${pairs.map(([key, column]) => `<div><dt>${escape(catalog.fields[key] || key)}</dt><dd>${escape(column)}</dd></div>`).join('')}</dl></li>`;
-  }).join('')}</ul>` : EmptyState({message: '저장된 매핑이 없습니다. 이미지 업로드 → 검사 기록 일괄 가져오기에서 "이 협력사의 매핑 저장"을 켜면 여기에 쌓입니다.', icon: 'file'});
-  $('#data-templates').innerHTML = Section({title: '저장된 열 매핑', subtitle: '협력사마다 다른 CSV 열 이름을 기억해 다음 가져오기에 자동 적용합니다.', meta: `${catalog.templates.length}개`, body});
-}
-
 function renderBackup() {
   $('#data-backup').innerHTML = Section({title: '백업과 내보내기', body: `
     <div class="export-row">${Icon('file', {size: 28})}<div><b>검사 기록 엑셀</b><small>${state.items.length}건 · 협력사·AI·최종판정, 담당자, 검토 차수 등 19개 열</small></div>
@@ -128,8 +85,8 @@ function renderBackup() {
 }
 
 async function refreshMeta() {
-  try { [storage, catalog] = await Promise.all([api('/api/storage'), api('/api/templates')]); } catch (_) { /* keep last values */ }
-  renderStats(); renderTemplates(); renderBackup();
+  try { storage = await api('/api/storage'); } catch (_) { /* keep last values */ }
+  renderStats(); renderBackup();
 }
 
 /** Confirm with a dialog, resolve true on 삭제. */
@@ -171,8 +128,7 @@ function mount() {
           ${Button({label: '선택 삭제', icon: 'trash', variant: 'danger', size: 'sm', attrs: {id: 'data-delete-selected'}})}
           ${Button({label: '선택 해제', variant: 'ghost', size: 'sm', attrs: {id: 'data-clear-selection'}})}</span></div>
       <div id="data-records" class="data-records"></div>`})}
-    <div class="page-grid page-grid--half"><div id="data-quality"></div><div id="data-backup"></div></div>
-    <div class="page-grid page-grid--half"><div id="data-suppliers"></div><div id="data-templates"></div></div>`;
+    <div class="page-grid page-grid--half"><div id="data-suppliers"></div><div id="data-backup"></div></div>`;
   document.body.insertAdjacentHTML('beforeend', Dialog({id: 'confirm-dialog', title: '기록 삭제', formId: 'confirm-form',
     body: '<p id="confirm-text" class="dialog-lead"></p>',
     footer: `<span class="dialog-buttons">${Button({label: '취소', variant: 'ghost', attrs: {'data-dialog-close': ''}})}${Button({label: '삭제', variant: 'danger', type: 'submit', attrs: {value: 'delete'}})}</span>`}));
@@ -195,26 +151,13 @@ function mount() {
   root.addEventListener('click', event => {
     const target = event.target.closest('button, a');
     if (!target) return;
-    if (target.dataset.check) { view.check = target.dataset.check; renderRecords(); $('#data-records').scrollIntoView({behavior: 'smooth', block: 'center'}); }
-    if ('clearCheck' in target.dataset) { view.check = ''; renderRecords(); }
     if (target.dataset.supplier) { view.supplier = target.dataset.supplier; renderSupplierFilter(); renderRecords(); }
     if (target.dataset.delete) deleteRecords([Number(target.dataset.delete)]);
     if (target.id === 'data-delete-selected') deleteRecords([...selected]);
     if (target.id === 'data-clear-selection') { selected.clear(); renderRecords(); }
     if (target.id === 'data-export-selected') target.href = `/api/export.xlsx?ids=${[...selected].join(',')}`;
-    if (target.dataset.useTemplate) { state.uploadTab = 'import'; state.pendingSupplier = target.dataset.useTemplate; location.hash = 'upload'; }
-    if (target.dataset.deleteTemplate) removeTemplate(target.dataset.deleteTemplate, target);
   });
   mounted = true;
-}
-
-async function removeTemplate(supplier, button) {
-  setButtonLoading(button, true);
-  try {
-    catalog = await api(`/api/templates/${encodeURIComponent(supplier)}`, {method: 'DELETE'});
-    renderTemplates(); renderStats();
-    showToast(`${supplier} 매핑을 삭제했습니다.`);
-  } catch (error) { showToast(error.message, {tone: 'danger'}); setButtonLoading(button, false); }
 }
 
 function renderSupplierFilter() {
@@ -225,6 +168,6 @@ function renderSupplierFilter() {
 export function renderData() {
   if (!mounted) mount();
   renderSupplierFilter();
-  renderStats(); renderRecords(); renderQuality(); renderSuppliers(); renderTemplates(); renderBackup();
+  renderStats(); renderRecords(); renderSuppliers(); renderBackup();
   refreshMeta();
 }

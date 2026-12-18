@@ -399,12 +399,6 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
             deleted = conn.execute(f"DELETE FROM inspections WHERE id IN ({marks})", ids).rowcount
         return jsonify(deleted=deleted)
 
-    @app.delete("/api/templates/<path:supplier>")
-    def delete_template(supplier):
-        with db() as conn:
-            conn.execute("DELETE FROM templates WHERE supplier=?", (supplier,))
-        return templates()
-
     @app.get("/api/backup.sqlite3")
     def backup():
         stamp = datetime.now(timezone(timedelta(hours=9))).strftime("%Y%m%d-%H%M")

@@ -15,7 +15,6 @@ const steps = [
 const hints = {metadata: 'CSV 또는 XLSX · 첫 행은 열 이름', images: '검사 이미지와 기준 이미지를 함께 선택'};
 const wizard = {step: 0, preview: null, done: false};
 let catalog = {templates: [], fields: {}, required: []};
-let mounted = false;
 
 function setStep(step, {done = false} = {}) {
   wizard.step = step;
@@ -243,15 +242,6 @@ export function mountImporter(root) {
   form.addEventListener('submit', submitImport);
   setStep(0);
   loadCatalog();
-}
-
-/** Start a new import for a supplier (used by 저장된 열 매핑 on 데이터 관리). */
-export function useSupplier(name) {
-  const form = $('#import-form');
-  if (wizard.done) resetWizard();
-  form.elements.supplier.value = name;
-  resetLaterSteps();
-  form.elements.supplier.focus({preventScroll: true});
 }
 
 export function refreshImporter() {

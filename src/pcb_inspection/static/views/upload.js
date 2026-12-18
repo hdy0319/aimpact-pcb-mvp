@@ -1,7 +1,7 @@
 import {
   Badge, Button, Card, Dropzone, EmptyState, Section, Table, Tabs, bindDropzone, escape, setDropzoneSummary, showToast,
 } from '../components/ui/index.js';
-import {mountImporter, refreshImporter, useSupplier} from './importer.js';
+import {mountImporter, refreshImporter} from './importer.js';
 import {api, badgeVariant, confidence, config, displayDate, labels, loadItems, route, state, typeNames} from '../store.js';
 
 // 이미지 업로드: every way data comes in. Tab 1 runs the model on images picked here;
@@ -190,5 +190,4 @@ export function renderUpload() {
   renderQueue();
   renderRecent();
   refreshImporter();
-  if (state.pendingSupplier) { useSupplier(state.pendingSupplier); state.pendingSupplier = null; }
 }
