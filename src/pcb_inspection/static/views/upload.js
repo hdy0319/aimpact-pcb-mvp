@@ -41,7 +41,7 @@ function renderQueue() {
     const detail = entry.status === 'error' ? `<span class="upload-item__error">${escape(entry.error)}</span>`
       : result ? `<span class="upload-item__result">${Badge({label: labels[result.ai_result], variant: badgeVariant(result.ai_result), size: 'sm'})}
           <span>${typeNames(result.ai_types)}</span><small>신뢰도 ${confidence(result.score)}${result.ms === null ? '' : ` · ${result.ms.toFixed(0)} ms`}</small></span>`
-      : `<span class="upload-item__result muted small">${entry.status === 'running' ? '모델이 이미지를 분석하고 있습니다.' : '검사 시작을 누르면 분석합니다.'}</span>`;
+      : `<span class="upload-item__result">${entry.status === 'running' ? '분석 중' : ''}</span>`;
     const action = result ? Button({label: '열기', variant: 'secondary', size: 'sm', iconAfter: 'chevron-right', attrs: {'data-action': 'open-item', 'data-id': result.id}})
       : Button({label: '목록에서 빼기', icon: 'trash', iconOnly: true, variant: 'ghost', size: 'sm', disabled: entry.status === 'running', attrs: {'data-remove': entry.key}});
     return `<li class="upload-item is-${entry.status}">

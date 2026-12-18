@@ -114,7 +114,7 @@ function mount() {
   $('#view-types').innerHTML = '<div id="types-list"></div>';
   document.body.insertAdjacentHTML('beforeend', Dialog({id: 'type-dialog', title: '불량 유형 편집', formId: 'type-form', body: `
       <p class="dialog-origin" id="type-dialog-origin"></p>
-      ${Field({label: '표시 이름', required: true, hint: '화면과 엑셀에 이 이름으로 표시됩니다. 최대 30자.', control: Input({name: 'name', required: true, maxlength: 30, autocomplete: 'off'})})}
+      ${Field({label: '표시 이름', required: true, control: Input({name: 'name', required: true, maxlength: 30, autocomplete: 'off'})})}
       ${Field({label: '설명', optional: true, control: Textarea({name: 'description', rows: 3, maxlength: 200})})}
       <p class="form-message" id="type-message" role="status"></p>`,
     footer: `${Button({label: '기본값으로 되돌리기', variant: 'link', attrs: {id: 'type-reset'}})}

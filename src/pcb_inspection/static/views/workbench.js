@@ -82,7 +82,7 @@ export function renderViewer() {
     actions: Badge({label: source, variant: 'neutral'}),
     body: `<div class="viewer-toolbar">${modes}<div class="viewer-actions">${tools}</div></div>
       <div class="imaging ${paired ? 'paired' : ''}">${plate(item, 'test', state.mode === 'difference')}${paired ? plate(item, 'reference') : ''}</div>
-      <div class="viewer-foot"><span>${item.width} × ${item.height} px${item.roi ? ' · 검사 영역 지정' : ''}</span><span>${selected ? `선택 위치 (${selected.box[0]}, ${selected.box[1]}) px` : '후보를 선택해 확대'}</span></div>
+      <div class="viewer-foot"><span>${item.width} × ${item.height} px${item.roi ? ' · 검사 영역 지정' : ''}</span><span>${selected ? `선택 위치 (${selected.box[0]}, ${selected.box[1]}) px` : ''}</span></div>
       <div class="signals"><div class="signals-head"><h3>검출된 결함</h3><span class="muted">${item.signals.length}곳</span></div>${signals}</div>`});
 }
 

@@ -15,14 +15,14 @@ const $ = selector => document.querySelector(selector);
 
 const views = {
   dashboard: {title: 'AI 기반 반도체·전자부품 외관불량 판정 대시보드', description: 'AI 기반 비전검사 및 검사데이터 정형화 MVP', filters: true, render: renderDashboard},
-  workbench: {title: '검사 관리', description: 'PCB 검사 이미지에서 결함 위치와 유형을 검토하고 최종판정을 기록합니다.', render: renderWorkbench},
-  upload: {title: '이미지 업로드', description: 'PCB 검사 이미지를 올려 바로 검사하거나, 협력사 검사 기록을 이미지와 함께 일괄로 가져옵니다.', render: renderUpload},
-  history: {title: '검사 결과', description: '제품, 기간, 불량유형으로 검색하고 조회 결과를 엑셀로 내려받습니다.', render: renderHistory},
-  analytics: {title: '통계 분석', description: '최종판정을 기준으로 유형별 발생 건수와 반복되는 불량을 확인합니다.', filters: true, render: renderAnalytics},
-  types: {title: '불량 유형 관리', description: '모델이 구분하는 결함 유형의 정의와 발생 현황을 보고, 화면에 표시할 이름을 관리합니다.', render: renderTypes},
-  model: {title: '모델 관리', description: '지금 쓰는 AI 모델의 정보, 테스트 성능, 이 서버에서의 운영 현황을 확인합니다.', render: renderModel},
-  data: {title: '데이터 관리', description: '저장된 검사 기록을 찾아보고 정리하며, 협력사별 현황과 백업을 관리합니다.', render: renderData},
-  settings: {title: '설정', description: '판정 기준과 화면 표시 방식을 정하고, 데이터를 백업하거나 초기화합니다.', render: renderSettings},
+  workbench: {title: '검사 관리', render: renderWorkbench},
+  upload: {title: '이미지 업로드', render: renderUpload},
+  history: {title: '검사 결과', render: renderHistory},
+  analytics: {title: '통계 분석', filters: true, render: renderAnalytics},
+  types: {title: '불량 유형 관리', render: renderTypes},
+  model: {title: '모델 관리', render: renderModel},
+  data: {title: '데이터 관리', render: renderData},
+  settings: {title: '설정', render: renderSettings},
 };
 
 const navItems = () => [

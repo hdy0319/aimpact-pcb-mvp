@@ -185,7 +185,7 @@ export function mountImporter(root) {
         <div id="wizard-steps"></div>
         <form id="import-form" class="wizard">
           <div data-panel="0" class="wizard-panel">
-            ${Field({label: '협력사 이름', required: true, hint: '저장된 매핑이 있는 협력사를 고르면 열 연결이 자동으로 채워집니다.',
+            ${Field({label: '협력사 이름', required: true,
               control: Input({name: 'supplier', placeholder: '예: 파트너 A', required: true, maxlength: 60, list: 'supplier-options', autocomplete: 'off'})})}
             <datalist id="supplier-options"></datalist>
             <div class="upload-grid">
@@ -204,7 +204,7 @@ export function mountImporter(root) {
             <div id="validation-table"></div>
             <div class="wizard-options">
               ${Checkbox({label: '이 협력사의 매핑 저장', name: 'save_template', value: '1', checked: true})}
-              ${Field({label: '검사 영역', optional: true, hint: '비우면 이미지 전체를 검사합니다', control: Input({name: 'roi', placeholder: '예: 0.1, 0.1, 0.8, 0.8', autocomplete: 'off'})})}
+              ${Field({label: '검사 영역', optional: true, control: Input({name: 'roi', placeholder: '예: 0.1, 0.1, 0.8, 0.8', autocomplete: 'off'})})}
             </div>
             <div class="form-actions">${Button({label: '이전', variant: 'ghost', attrs: {'data-goto': '1'}})}${Button({label: '가져오기 및 분석', variant: 'primary', type: 'submit', attrs: {id: 'submit-import'}})}</div>
           </div>
