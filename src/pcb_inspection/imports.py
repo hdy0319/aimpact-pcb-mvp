@@ -19,8 +19,8 @@ FIELDS = {
     "batch": ("로트", "batch", "batch_id", "lot_no"),
     "reported_result": ("협력사 판정", "result", "판정", "판정결과", "judgement"),
     "reported_type": ("협력사 불량유형", "defect_type", "불량유형", "defect"),
-    "image_file": ("검사 영상 파일명", "image_file", "image", "검사이미지", "aoi_file"),
-    "reference_file": ("기준 영상 파일명", "reference_file", "reference", "기준이미지", "golden_file"),
+    "image_file": ("검사 이미지 파일명", "검사 영상 파일명", "image_file", "image", "검사이미지", "aoi_file"),
+    "reference_file": ("기준 이미지 파일명", "기준 영상 파일명", "reference_file", "reference", "기준이미지", "golden_file"),
 }
 REQUIRED = ("product", "inspected_at", "image_file")
 

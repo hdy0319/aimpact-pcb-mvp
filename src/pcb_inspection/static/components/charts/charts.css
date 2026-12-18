@@ -31,6 +31,8 @@
 .chart-line__svg { display: block; overflow: visible; }
 .chart-line__grid { stroke: var(--chart-grid); stroke-width: 1; }
 .chart-line__base { stroke: var(--chart-axis); stroke-width: 1; }
+.chart-line__marker { stroke: var(--color-ink-secondary); stroke-width: 1; }
+.chart-line__marker-label { fill: var(--color-ink-secondary); font-size: 0.6875rem; font-weight: 700; }
 .chart-line__cross { stroke: var(--color-ink-muted); stroke-width: 1; }
 .chart-line__tick { fill: var(--color-ink-muted); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
 .chart-line__hit { position: absolute; cursor: crosshair; border-radius: var(--radius-sm); }

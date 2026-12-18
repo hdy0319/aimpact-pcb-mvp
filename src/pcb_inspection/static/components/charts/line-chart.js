@@ -11,7 +11,8 @@ function niceStep(max) {
 
 /**
  * LineChart — counts over time on one y-axis. Measures its container, so call after mounting.
- * data {labels: ['11-16', …], series: [{key, label, color, values: [n…]}], caption}
+ * data {labels: ['11-16', …], series: [{key, label, color, values: [n…]}], caption,
+ *       format?: value → tooltip text (default 'n건'), marker?: index of a highlighted x (e.g. the chosen threshold)}
  * Hover/keyboard: a crosshair snaps to the nearest day and one tooltip lists every series.
  */
 export function mountLineChart(container, data) {
@@ -20,18 +21,21 @@ export function mountLineChart(container, data) {
   const width = Math.max(container.clientWidth, 280);
   const height = Math.max(container.clientHeight, 220);
   const {labels, series} = data;
+  const format = data.format || (value => `${value}건`);
   const max = Math.max(0, ...series.flatMap(line => line.values));
-  const step = niceStep(max);
-  const top = Math.ceil(Math.max(max, 1) / step) * step;
+  const ratio = max <= 1 && series.some(line => line.values.some(value => !Number.isInteger(value)));
+  const step = ratio ? .25 : niceStep(max);
+  const top = ratio ? 1 : Math.ceil(Math.max(max, 1) / step) * step;
   const innerW = width - PAD.left - PAD.right;
   const innerH = height - PAD.top - PAD.bottom;
   const x = index => PAD.left + (labels.length === 1 ? innerW / 2 : index * innerW / (labels.length - 1));
   const y = value => PAD.top + innerH - value / top * innerH;
-  const ticks = Array.from({length: top / step + 1}, (_, index) => index * step);
+  const ticks = Array.from({length: Math.round(top / step) + 1}, (_, index) => index * step);
+  const tickText = tick => ratio ? `${Math.round(tick * 100)}%` : tick;
   const labelEvery = Math.ceil(labels.length / Math.max(2, Math.floor(innerW / (56 * unit))));
 
   const grid = ticks.map(tick => `<line x1="${PAD.left}" x2="${width - PAD.right}" y1="${y(tick)}" y2="${y(tick)}" class="${tick === 0 ? 'chart-line__base' : 'chart-line__grid'}"/>
-    <text x="${PAD.left - 8 * unit}" y="${y(tick)}" class="chart-line__tick" text-anchor="end" dominant-baseline="middle">${tick}</text>`).join('');
+    <text x="${PAD.left - 8 * unit}" y="${y(tick)}" class="chart-line__tick" text-anchor="end" dominant-baseline="middle">${tickText(tick)}</text>`).join('');
   const xLabels = labels.map((label, index) => (index % labelEvery === 0 || index === labels.length - 1)
     ? `<text x="${x(index)}" y="${height - 8 * unit}" class="chart-line__tick" text-anchor="middle">${escape(label)}</text>` : '').join('');
   const lines = series.map(line => `<polyline fill="none" stroke="${line.color}" stroke-width="${2 * unit}" stroke-linejoin="round" stroke-linecap="round"
@@ -39,12 +43,12 @@ export function mountLineChart(container, data) {
     ${line.values.map((value, index) => `<circle cx="${x(index)}" cy="${y(value)}" r="${4 * unit}" fill="${line.color}" stroke="var(--color-surface)" stroke-width="${2 * unit}"/>`).join('')}`).join('');
 
   container.innerHTML = `<svg class="chart-line__svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true">
-      ${grid}${xLabels}<line class="chart-line__cross" y1="${PAD.top}" y2="${PAD.top + innerH}" x1="0" x2="0" hidden/>${lines}
+      ${grid}${xLabels}${Number.isInteger(data.marker) && data.marker >= 0 ? `<line class="chart-line__marker" x1="${x(data.marker)}" x2="${x(data.marker)}" y1="${PAD.top}" y2="${PAD.top + innerH}"/><text class="chart-line__marker-label" x="${x(data.marker) + 6 * unit}" y="${PAD.top + 10 * unit}">선택</text>` : ''}<line class="chart-line__cross" y1="${PAD.top}" y2="${PAD.top + innerH}" x1="0" x2="0" hidden/>${lines}
     </svg>
     <div class="chart-line__hit" tabindex="0" role="img" aria-label="${escape(data.caption)} — 좌우 화살표로 날짜 이동" style="left:${PAD.left - 12 * unit}px;top:${PAD.top}px;width:${innerW + 24 * unit}px;height:${innerH}px"></div>
     <div class="chart-tooltip" hidden></div>
     <div class="sr-only"><table><caption>${escape(data.caption)}</caption><thead><tr><th>날짜</th>${series.map(line => `<th>${escape(line.label)}</th>`).join('')}</tr></thead>
-      <tbody>${labels.map((label, index) => `<tr><th>${escape(label)}</th>${series.map(line => `<td>${line.values[index]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      <tbody>${labels.map((label, index) => `<tr><th>${escape(label)}</th>${series.map(line => `<td>${escape(format(line.values[index]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
   const hit = container.querySelector('.chart-line__hit');
   const cross = container.querySelector('.chart-line__cross');
@@ -66,7 +70,7 @@ export function mountLineChart(container, data) {
       const key = document.createElement('i');
       key.style.background = line.color;
       const value = document.createElement('b');
-      value.textContent = `${line.values[index]}건`;
+      value.textContent = format(line.values[index]);
       const name = document.createElement('span');
       name.textContent = line.label;
       row.append(key, value, name);

@@ -29,6 +29,11 @@
 .ui-button--ghost:hover { --button-bg: var(--color-surface-sunken); --button-ink: var(--color-ink); }
 .ui-button--ghost[aria-pressed='true'] { --button-bg: var(--color-primary-soft); --button-ink: var(--color-primary-active); --button-border: var(--color-primary-soft-border); }
 
+/* danger — destructive confirm (삭제) */
+.ui-button--danger { --button-bg: var(--color-ng); --button-ink: var(--color-ink-inverse); }
+.ui-button--danger:hover { --button-bg: #a82828; }
+.ui-button--danger:active { --button-bg: #8f2121; }
+
 /* link — inline text action (더보기 등) */
 .ui-button--link { --button-ink: var(--color-ink-muted); min-height: 0; padding: 2px 0; font-weight: 600; gap: 2px; }
 .ui-button--link:hover { --button-ink: var(--color-primary); }

@@ -4,7 +4,7 @@ import {Icon} from './icon.js';
 /**
  * Button — renders <button>, or <a> when `href` is given.
  *
- * variant  'primary' | 'secondary' | 'ghost' | 'link'
+ * variant  'primary' | 'secondary' | 'ghost' | 'danger' | 'link'
  * size     'sm' | 'md'
  * states   hover · active · focus-visible · disabled · loading (aria-busy, spinner) · pressed (aria-pressed, toggles)
  *

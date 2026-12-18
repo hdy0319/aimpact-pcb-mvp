@@ -8,7 +8,7 @@ export const config = {singleImage: body.singleImage === 'true', modelVersion: b
 export const state = {
   items: [], classes: {}, item: null, selected: null, queue: 'all', view: 'dashboard',
   mode: 'inspect', focus: null, zoom: 1, cutoff: .7, showBoxes: true,
-  filters: {start: '', end: '', product: ''}, recent: 'all', trendDays: 7,
+  filters: {start: '', end: '', product: ''}, recent: 'all', trendDays: 7, historyType: null, uploadTab: 'images', pendingSupplier: null,
   health: {database: null, server: null}, loaded: false,
 };
 try {

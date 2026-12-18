@@ -20,6 +20,7 @@ from openpyxl import Workbook
 from PIL import UnidentifiedImageError
 
 from .imports import FIELDS, REQUIRED, normalized, read_table, suggest
+from .model_card import CODES, DESCRIPTIONS, describe
 from .vision import CLASSES, MODEL_VERSION, png, predict, read_image
 
 
@@ -42,6 +43,9 @@ CREATE TABLE IF NOT EXISTS reviews (
 CREATE TABLE IF NOT EXISTS templates (
  supplier TEXT PRIMARY KEY, mapping TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS defect_types (
+ type INTEGER PRIMARY KEY, display_name TEXT NOT NULL, description TEXT NOT NULL
+);
 """
 
 SUMMARY = """
@@ -63,6 +67,21 @@ def db():
     return g.db
 
 
+def class_names():
+    """Model classes with the display names set in 불량 유형 관리."""
+    names = dict(CLASSES)
+    names.update({row["type"]: row["display_name"] for row in db().execute("SELECT type, display_name FROM defect_types")})
+    return names
+
+
+def defect_types():
+    saved = {row["type"]: row for row in db().execute("SELECT * FROM defect_types")}
+    return [{"id": kind, "code": CODES[kind], "default_name": CLASSES[kind], "default_description": DESCRIPTIONS[kind],
+             "name": saved[kind]["display_name"] if kind in saved else CLASSES[kind],
+             "description": saved[kind]["description"] if kind in saved else DESCRIPTIONS[kind],
+             "customized": kind in saved} for kind in CLASSES if kind]
+
+
 def serialize(row):
     result = dict(row)
     for field in ("ai_types", "final_types", "types", "signals", "roi", "ground_truth"):
@@ -75,7 +94,7 @@ def attach_images(record, test_bytes, ref_bytes, artifact, roi=None):
     test = read_image(test_bytes)
     reference = read_image(ref_bytes) if ref_bytes is not None else None
     if reference is not None and reference.shape != test.shape:
-        raise ValueError("비교용 기준 영상은 검사 영상과 해상도가 같아야 합니다.")
+        raise ValueError("비교용 기준 이미지는 검사 이미지와 해상도가 같아야 합니다.")
     ai = artifact["infer"](test, reference, roi)
     return {**record, "test_image": png(test), "reference_image": png(reference) if reference is not None else None,
             "width": test.shape[1], "height": test.shape[0], "ai_result": ai["result"],
@@ -177,6 +196,38 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
         return render_template("index.html", single_image=weights is not None,
                                model_version=artifact["version"], app_version=app_version)
 
+    card = describe(artifact["version"], assets, weights, confidence)
+
+    @app.get("/api/model")
+    def model():
+        return jsonify(card)
+
+    @app.get("/api/defect-types")
+    def list_defect_types():
+        return jsonify(types=defect_types())
+
+    @app.put("/api/defect-types/<int:kind>")
+    def update_defect_type(kind):
+        payload = request.get_json()
+        if kind not in CODES or not isinstance(payload, dict):
+            return jsonify(error="불량 유형을 찾을 수 없습니다."), 404
+        name, description = str(payload.get("name") or "").strip(), str(payload.get("description") or "").strip()
+        if not name or len(name) > 30 or len(description) > 200:
+            raise ValueError("표시 이름은 1~30자, 설명은 200자까지 입력하세요.")
+        if any(other["id"] != kind and other["name"] == name for other in defect_types()) or name == CLASSES[0]:
+            raise ValueError("다른 유형과 같은 이름은 쓸 수 없습니다.")
+        with db() as conn:
+            conn.execute("INSERT INTO defect_types VALUES (?,?,?) ON CONFLICT(type) DO UPDATE SET "
+                         "display_name=excluded.display_name, description=excluded.description",
+                         (kind, name, description or DESCRIPTIONS[kind]))
+        return jsonify(types=defect_types())
+
+    @app.delete("/api/defect-types/<int:kind>")
+    def reset_defect_type(kind):
+        with db() as conn:
+            conn.execute("DELETE FROM defect_types WHERE type=?", (kind,))
+        return jsonify(types=defect_types())
+
     @app.post("/api/inspect-image")
     def inspect_image():
         upload = request.files.get("image")
@@ -188,7 +239,7 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
         ref_content = reference.read() if reference is not None and reference.filename else None
         ref_name = reference.filename.replace("\\", "/").split("/")[-1][:250] if ref_content is not None else ""
         if weights is None and ref_content is None:
-            raise ValueError("기준 영상 비교 모드에서는 검사 영상과 해상도가 같은 기준 영상을 함께 올려야 합니다.")
+            raise ValueError("기준 이미지 비교 모드에서는 검사 이미지와 해상도가 같은 기준 이미지를 함께 올려야 합니다.")
         supplier = "직접 검사"
         external_id = "IMG-" + hashlib.sha256(content + (ref_content or b"")).hexdigest()[:16]
         lookup = "SELECT id FROM inspections WHERE supplier=? AND external_id=?"
@@ -198,7 +249,7 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
         record = {"external_id": external_id, "supplier": supplier, "product": "PCB",
                   "inspected_at": datetime.now(timezone(timedelta(hours=9))).isoformat(timespec="seconds"),
                   "process": "AOI 최종 검사", "batch": "", "reported_result": "", "reported_type": "",
-                  "image_file": filename, "reference_file": ref_name, "data_source": "단일 검사 영상"}
+                  "image_file": filename, "reference_file": ref_name, "data_source": "단일 검사 이미지"}
         prepared = attach_images(record, content, ref_content, artifact)
         with db() as conn:
             item_id = insert(prepared)
@@ -209,7 +260,7 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
     @app.get("/api/inspections")
     def inspections():
         rows = db().execute(SUMMARY + " ORDER BY i.inspected_at DESC, i.id DESC")
-        return jsonify(items=[serialize(row) for row in rows], classes=CLASSES)
+        return jsonify(items=[serialize(row) for row in rows], classes=class_names())
 
     @app.get("/api/inspections/<int:item_id>")
     def detail(item_id):
@@ -307,14 +358,14 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
                 raise ValueError("이미지 파일명이 중복되었거나 비어 있습니다.")
             files[filename] = file.read()
         if not files:
-            raise ValueError("검사 영상 파일을 선택하세요.")
+            raise ValueError("검사 이미지 파일을 선택하세요.")
         prepared = []
         for index, row in rows:
             try:
                 record = normalized(row, mapping)
                 test_name, ref_name = record["image_file"], record["reference_file"]
                 if test_name not in files or (ref_name and ref_name not in files):
-                    raise ValueError("CSV·엑셀의 검사/기준 영상 파일명에 해당하는 이미지가 없습니다.")
+                    raise ValueError("CSV·엑셀의 검사/기준 이미지 파일명에 해당하는 이미지가 없습니다.")
                 if not record["external_id"]:
                     identity = "\n".join(record[name] for name in ("product", "inspected_at", "process", "batch", "image_file"))
                     record["external_id"] = hashlib.sha256(identity.encode()).hexdigest()[:12]
@@ -329,9 +380,41 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
                              (supplier, json.dumps(mapping, ensure_ascii=False)))
         return jsonify(imported=len(ids), duplicates=len(prepared)-len(ids), ids=ids)
 
+    @app.get("/api/storage")
+    def storage():
+        counts = db().execute("""SELECT (SELECT COUNT(*) FROM inspections) AS records,
+            (SELECT COUNT(*) FROM reviews) AS reviews, (SELECT COUNT(*) FROM templates) AS templates,
+            (SELECT COALESCE(SUM(LENGTH(test_image) + COALESCE(LENGTH(reference_image), 0)), 0) FROM inspections) AS image_bytes""").fetchone()
+        return jsonify(**dict(counts), db_bytes=database_path.stat().st_size)
+
+    @app.post("/api/inspections/delete")
+    def delete_inspections():
+        payload = request.get_json()
+        ids = payload.get("ids") if isinstance(payload, dict) else None
+        if not isinstance(ids, list) or not ids or len(ids) > 1000 or any(type(value) is not int for value in ids):
+            raise ValueError("삭제할 검사 기록을 선택하세요.")
+        marks = ",".join("?" for _ in ids)
+        with db() as conn:
+            conn.execute(f"DELETE FROM reviews WHERE inspection_id IN ({marks})", ids)
+            deleted = conn.execute(f"DELETE FROM inspections WHERE id IN ({marks})", ids).rowcount
+        return jsonify(deleted=deleted)
+
+    @app.delete("/api/templates/<path:supplier>")
+    def delete_template(supplier):
+        with db() as conn:
+            conn.execute("DELETE FROM templates WHERE supplier=?", (supplier,))
+        return templates()
+
+    @app.get("/api/backup.sqlite3")
+    def backup():
+        stamp = datetime.now(timezone(timedelta(hours=9))).strftime("%Y%m%d-%H%M")
+        return send_file(BytesIO(db().serialize()), as_attachment=True, download_name=f"AIMPACT-backup-{stamp}.sqlite3",
+                         mimetype="application/vnd.sqlite3")
+
     @app.get("/api/export.xlsx")
     def export():
         rows = [serialize(row) for row in db().execute(SUMMARY + " ORDER BY i.inspected_at DESC, i.id DESC")]
+        names = class_names()
         selected_ids = request.args.get("ids")
         if selected_ids is not None:
             if any(not value.isascii() or not value.isdecimal() for value in selected_ids.split(",") if value):
@@ -341,12 +424,12 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
         book = Workbook()
         sheet = book.active
         sheet.title = "검사 이력"
-        sheet.append(["검사 ID", "협력사", "제품코드", "검사일시", "검사공정", "로트", "검사 영상", "데이터 출처",
+        sheet.append(["검사 ID", "협력사", "제품코드", "검사일시", "검사공정", "로트", "검사 이미지", "데이터 출처",
                       "협력사 판정", "협력사 불량유형", "AI 판정", "AI 불량유형", "AI 모델 점수", "최종 판정",
                       "최종 불량유형", "담당자", "메모", "검토 시간(UTC)", "검토 차수"])
         for row in rows:
             def types(key):
-                return ", ".join(CLASSES[kind] for kind in row[key] or [])
+                return ", ".join(names[kind] for kind in row[key] or [])
 
             sheet.append([row["external_id"], row["supplier"], row["product"], row["inspected_at"], row["process"],
                           row["batch"], row["image_file"], row["data_source"], row["reported_result"], row["reported_type"],

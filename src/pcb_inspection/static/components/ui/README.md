@@ -20,10 +20,10 @@ root.innerHTML = Section({
 
 | 컴포넌트 | Variant · 옵션 | 상태 |
 | --- | --- | --- |
-| **Button** | `primary` · `secondary` · `ghost` · `link` / size `sm` · `md` / `icon`, `iconAfter`, `iconOnly`, `block`, `href`(→ `<a>`) | hover · active · focus-visible · disabled(`aria-disabled` for links) · loading(`aria-busy` + 스피너, `setButtonLoading`) · pressed(`aria-pressed`, 토글) |
+| **Button** | `primary` · `secondary` · `ghost` · `danger` · `link` / size `sm` · `md` / `icon`, `iconAfter`, `iconOnly`, `block`, `href`(→ `<a>`) | hover · active · focus-visible · disabled(`aria-disabled` for links) · loading(`aria-busy` + 스피너, `setButtonLoading`) · pressed(`aria-pressed`, 토글) |
 | **Badge** | `ok`(정상) · `ng`(불량) · `wait`(재검토·대기) · `info`(진행 상태) · `neutral` / size `sm` · `md` / `dot` | 정적 표시 |
 | **Card** | `default` · `muted` · `outline` / padding `none` · `sm` · `md` · `lg` / `interactive` 또는 `href` | hover(테두리·그림자) · active · focus-visible · selected(`aria-pressed`/`aria-current`) · disabled |
-| **Section** | `default` · `flush`(본문 여백 없음, 표·영상) / `ui-section--divided` 클래스로 헤더 구분선 / `title`, `subtitle`, `meta`, `actions`, `more` | ready · loading(`aria-busy` + 스켈레톤) · empty(EmptyState) |
+| **Section** | `default` · `flush`(본문 여백 없음, 표·이미지) / `ui-section--divided` 클래스로 헤더 구분선 / `title`, `subtitle`, `meta`, `actions`, `more` | ready · loading(`aria-busy` + 스켈레톤) · empty(EmptyState) |
 | **StatCard** | tone `blue` · `green` · `red` · `amber` · `violet` · `neutral` / `delta: {text, direction, sentiment, period}` | ready · loading · 좁은 폭(≤230px)에서 아이콘이 위로 쌓이는 레이아웃 · `href`로 interactive |
 | **Tabs** | `pill`(목록 필터) · `segment`(툴바 안) / size `sm` · `md` / 항목별 `count` | hover · selected(`aria-pressed`) · disabled · focus-visible |
 | **Chip** | tone `neutral` · `detect`(탐지 박스와 같은 주황) / `icon`, `value` | hover · pressed · disabled · focus-visible |

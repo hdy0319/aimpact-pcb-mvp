@@ -1,0 +1,618 @@
+{
+  "model": "pcb-yolo26n-v1",
+  "weights_sha256": "c0fc48a14b81cda3779e535d191743ad334bde6406f71a2b0cbc2facd1cd399f",
+  "threshold": 0.5,
+  "dataset": {
+    "archive_sha256": "e2380725de34ad8e897a51d83a6ced863c95f1c0d2ed25ac9e810903840c9cd4",
+    "manifest_sha256": "48a513e8c1a454dac629206be030a0234a336abb493378c1a14f3ecfd6e12d6a",
+    "template_stride": 4,
+    "splits": {
+      "train": {
+        "inspection_images": 1000,
+        "template_controls": 250
+      },
+      "validation": {
+        "inspection_images": 112,
+        "template_controls": 28
+      },
+      "test": {
+        "inspection_images": 220,
+        "template_controls": 55
+      }
+    }
+  },
+  "validation_grid": [
+    {
+      "confidence": 0.05,
+      "iou": 0.33,
+      "labeled_defects": 693,
+      "location_tp": 686,
+      "location_recall": 0.98989898989899,
+      "type_location_tp": 679,
+      "type_location_fp": 847,
+      "type_location_fn": 14,
+      "type_location_recall": 0.9797979797979798,
+      "type_location_precision": 0.44495412844036697,
+      "type_location_f1": 0.61198738170347,
+      "positive_images": 112,
+      "positive_images_flagged": 112,
+      "template_controls": 28,
+      "template_controls_flagged": 26,
+      "by_type": {
+        "단선": {
+          "tp": 160,
+          "fp": 76,
+          "fn": 0
+        },
+        "단락": {
+          "tp": 91,
+          "fp": 178,
+          "fn": 8
+        },
+        "마우스바이트": {
+          "tp": 119,
+          "fp": 259,
+          "fn": 4
+        },
+        "돌기": {
+          "tp": 99,
+          "fp": 158,
+          "fn": 2
+        },
+        "잉여 구리": {
+          "tp": 103,
+          "fp": 75,
+          "fn": 0
+        },
+        "핀홀": {
+          "tp": 107,
+          "fp": 101,
+          "fn": 0
+        }
+      }
+    },
+    {
+      "confidence": 0.1,
+      "iou": 0.33,
+      "labeled_defects": 693,
+      "location_tp": 681,
+      "location_recall": 0.9826839826839827,
+      "type_location_tp": 674,
+      "type_location_fp": 511,
+      "type_location_fn": 19,
+      "type_location_recall": 0.9725829725829725,
+      "type_location_precision": 0.5687763713080168,
+      "type_location_f1": 0.7177848775292864,
+      "positive_images": 112,
+      "positive_images_flagged": 112,
+      "template_controls": 28,
+      "template_controls_flagged": 22,
+      "by_type": {
+        "단선": {
+          "tp": 160,
+          "fp": 52,
+          "fn": 0
+        },
+        "단락": {
+          "tp": 87,
+          "fp": 103,
+          "fn": 12
+        },
+        "마우스바이트": {
+          "tp": 118,
+          "fp": 144,
+          "fn": 5
+        },
+        "돌기": {
+          "tp": 99,
+          "fp": 95,
+          "fn": 2
+        },
+        "잉여 구리": {
+          "tp": 103,
+          "fp": 41,
+          "fn": 0
+        },
+        "핀홀": {
+          "tp": 107,
+          "fp": 76,
+          "fn": 0
+        }
+      }
+    },
+    {
+      "confidence": 0.15,
+      "iou": 0.33,
+      "labeled_defects": 693,
+      "location_tp": 676,
+      "location_recall": 0.9754689754689755,
+      "type_location_tp": 666,
+      "type_location_fp": 354,
+      "type_location_fn": 27,
+      "type_location_recall": 0.961038961038961,
+      "type_location_precision": 0.6529411764705882,
+      "type_location_f1": 0.7775831873905429,
+      "positive_images": 112,
+      "positive_images_flagged": 112,
+      "template_controls": 28,
+      "template_controls_flagged": 20,
+      "by_type": {
+        "단선": {
+          "tp": 160,
+          "fp": 43,
+          "fn": 0
+        },
+        "단락": {
+          "tp": 80,
+          "fp": 76,
+          "fn": 19
+        },
+        "마우스바이트": {
+          "tp": 117,
+          "fp": 95,
+          "fn": 6
+        },
+        "돌기": {
+          "tp": 99,
+          "fp": 64,
+          "fn": 2
+        },
+        "잉여 구리": {
+          "tp": 103,
+          "fp": 23,
+          "fn": 0
+        },
+        "핀홀": {
+          "tp": 107,
+          "fp": 53,
+          "fn": 0
+        }
+      }
+    },
+    {
+      "confidence": 0.2,
+      "iou": 0.33,
+      "labeled_defects": 693,
+      "location_tp": 671,
+      "location_recall": 0.9682539682539683,
+      "type_location_tp": 661,
+      "type_location_fp": 258,
+      "type_location_fn": 32,
+      "type_location_recall": 0.9538239538239538,
+      "type_location_precision": 0.719260065288357,
+      "type_location_f1": 0.8200992555831266,
+      "positive_images": 112,
+      "positive_images_flagged": 112,
+      "template_controls": 28,
+      "template_controls_flagged": 19,
+      "by_type": {
+        "단선": {
+          "tp": 160,
+          "fp": 36,
+          "fn": 0
+        },
+        "단락": {
+          "tp": 76,
+          "fp": 54,
+          "fn": 23
+        },
+        "마우스바이트": {
+          "tp": 117,
+          "fp": 62,
+          "fn": 6
+        },
+        "돌기": {
+          "tp": 98,
+          "fp": 48,
+          "fn": 3
+        },
+        "잉여 구리": {
+          "tp": 103,
+          "fp": 19,
+          "fn": 0
+        },
+        "핀홀": {
+          "tp": 107,
+          "fp": 39,
+          "fn": 0
+        }
+      }
+    },
+    {
+      "confidence": 0.25,
+      "iou": 0.33,
+      "labeled_defects": 693,
+      "location_tp": 664,
+      "location_recall": 0.9581529581529582,
+      "type_location_tp": 654,
+      "type_location_fp": 199,
+      "type_location_fn": 39,
+      "type_location_recall": 0.9437229437229437,
+      "type_location_precision": 0.7667057444314185,
+      "type_location_f1": 0.8460543337645536,
+      "positive_images": 112,
+      "positive_images_flagged": 112,
+      "template_controls": 28,
+      "template_controls_flagged": 17,
+      "by_type": {
+        "단선": {
+          "tp": 160,
+          "fp": 28,
+          "fn": 0
+        },
+        "단락": {
+          "tp": 71,
+          "fp": 40,
+          "fn": 28
+        },
+        "마우스바이트": {
+          "tp": 116,
+          "fp": 48,
+          "fn": 7
+        },
+        "돌기": {
+          "tp": 97,
+          "fp": 36,
+          "fn": 4
+        },
+        "잉여 구리": {
+          "tp": 103,
+          "fp": 14,
+          "fn": 0
+        },
+        "핀홀": {
+          "tp": 107,
+          "fp": 33,
+          "fn": 0
+        }
+      }
+    },
+    {
+      "confidence": 0.3,
+      "iou": 0.33,
+      "labeled_defects": 693,
+      "location_tp": 660,
+      "location_recall": 0.9523809523809523,
+      "type_location_tp": 646,
+      "type_location_fp": 157,
+      "type_location_fn": 47,
+      "type_location_recall": 0.9321789321789322,
+      "type_location_precision": 0.8044831880448319,
+      "type_location_f1": 0.8636363636363636,
+      "positive_images": 112,
+      "positive_images_flagged": 112,
+      "template_controls": 28,
+      "template_controls_flagged": 14,
+      "by_type": {
+        "단선": {
+          "tp": 159,
+          "fp": 23,
+          "fn": 1
+        },
+        "단락": {
+          "tp": 67,
+          "fp": 33,
+          "fn": 32
+        },
+        "마우스바이트": {
+          "tp": 114,
+          "fp": 40,
+          "fn": 9
+        },
+        "돌기": {
+          "tp": 97,
+          "fp": 24,
+          "fn": 4
+        },
+        "잉여 구리": {
+          "tp": 103,
+          "fp": 11,
+          "fn": 0
+        },
+        "핀홀": {
+          "tp": 106,
+          "fp": 26,
+          "fn": 1
+        }
+      }
+    },
+    {
+      "confidence": 0.4,
+      "iou": 0.33,
+      "labeled_defects": 693,
+      "location_tp": 642,
+      "location_recall": 0.9264069264069265,
+      "type_location_tp": 634,
+      "type_location_fp": 91,
+      "type_location_fn": 59,
+      "type_location_recall": 0.9148629148629148,
+      "type_location_precision": 0.8744827586206897,
+      "type_location_f1": 0.8942172073342737,
+      "positive_images": 112,
+      "positive_images_flagged": 112,
+      "template_controls": 28,
+      "template_controls_flagged": 11,
+      "by_type": {
+        "단선": {
+          "tp": 158,
+          "fp": 14,
+          "fn": 2
+        },
+        "단락": {
+          "tp": 61,
+          "fp": 16,
+          "fn": 38
+        },
+        "마우스바이트": {
+          "tp": 112,
+          "fp": 24,
+          "fn": 11
+        },
+        "돌기": {
+          "tp": 95,
+          "fp": 17,
+          "fn": 6
+        },
+        "잉여 구리": {
+          "tp": 103,
+          "fp": 7,
+          "fn": 0
+        },
+        "핀홀": {
+          "tp": 105,
+          "fp": 13,
+          "fn": 2
+        }
+      }
+    },
+    {
+      "confidence": 0.5,
+      "iou": 0.33,
+      "labeled_defects": 693,
+      "location_tp": 623,
+      "location_recall": 0.898989898989899,
+      "type_location_tp": 618,
+      "type_location_fp": 55,
+      "type_location_fn": 75,
+      "type_location_recall": 0.8917748917748918,
+      "type_location_precision": 0.9182763744427934,
+      "type_location_f1": 0.9048316251830161,
+      "positive_images": 112,
+      "positive_images_flagged": 112,
+      "template_controls": 28,
+      "template_controls_flagged": 9,
+      "by_type": {
+        "단선": {
+          "tp": 152,
+          "fp": 6,
+          "fn": 8
+        },
+        "단락": {
+          "tp": 53,
+          "fp": 9,
+          "fn": 46
+        },
+        "마우스바이트": {
+          "tp": 111,
+          "fp": 12,
+          "fn": 12
+        },
+        "돌기": {
+          "tp": 95,
+          "fp": 12,
+          "fn": 6
+        },
+        "잉여 구리": {
+          "tp": 103,
+          "fp": 6,
+          "fn": 0
+        },
+        "핀홀": {
+          "tp": 104,
+          "fp": 10,
+          "fn": 3
+        }
+      }
+    },
+    {
+      "confidence": 0.6,
+      "iou": 0.33,
+      "labeled_defects": 693,
+      "location_tp": 583,
+      "location_recall": 0.8412698412698413,
+      "type_location_tp": 581,
+      "type_location_fp": 28,
+      "type_location_fn": 112,
+      "type_location_recall": 0.8383838383838383,
+      "type_location_precision": 0.9540229885057471,
+      "type_location_f1": 0.8924731182795699,
+      "positive_images": 112,
+      "positive_images_flagged": 112,
+      "template_controls": 28,
+      "template_controls_flagged": 5,
+      "by_type": {
+        "단선": {
+          "tp": 146,
+          "fp": 4,
+          "fn": 14
+        },
+        "단락": {
+          "tp": 34,
+          "fp": 3,
+          "fn": 65
+        },
+        "마우스바이트": {
+          "tp": 104,
+          "fp": 7,
+          "fn": 19
+        },
+        "돌기": {
+          "tp": 92,
+          "fp": 5,
+          "fn": 9
+        },
+        "잉여 구리": {
+          "tp": 102,
+          "fp": 3,
+          "fn": 1
+        },
+        "핀홀": {
+          "tp": 103,
+          "fp": 6,
+          "fn": 4
+        }
+      }
+    },
+    {
+      "confidence": 0.7,
+      "iou": 0.33,
+      "labeled_defects": 693,
+      "location_tp": 549,
+      "location_recall": 0.7922077922077922,
+      "type_location_tp": 546,
+      "type_location_fp": 11,
+      "type_location_fn": 147,
+      "type_location_recall": 0.7878787878787878,
+      "type_location_precision": 0.9802513464991023,
+      "type_location_f1": 0.8736,
+      "positive_images": 112,
+      "positive_images_flagged": 112,
+      "template_controls": 28,
+      "template_controls_flagged": 1,
+      "by_type": {
+        "단선": {
+          "tp": 138,
+          "fp": 2,
+          "fn": 22
+        },
+        "단락": {
+          "tp": 24,
+          "fp": 1,
+          "fn": 75
+        },
+        "마우스바이트": {
+          "tp": 94,
+          "fp": 1,
+          "fn": 29
+        },
+        "돌기": {
+          "tp": 91,
+          "fp": 2,
+          "fn": 10
+        },
+        "잉여 구리": {
+          "tp": 102,
+          "fp": 3,
+          "fn": 1
+        },
+        "핀홀": {
+          "tp": 97,
+          "fp": 2,
+          "fn": 10
+        }
+      }
+    }
+  ],
+  "validation": {
+    "confidence": 0.5,
+    "iou": 0.33,
+    "labeled_defects": 693,
+    "location_tp": 623,
+    "location_recall": 0.898989898989899,
+    "type_location_tp": 618,
+    "type_location_fp": 55,
+    "type_location_fn": 75,
+    "type_location_recall": 0.8917748917748918,
+    "type_location_precision": 0.9182763744427934,
+    "type_location_f1": 0.9048316251830161,
+    "positive_images": 112,
+    "positive_images_flagged": 112,
+    "template_controls": 28,
+    "template_controls_flagged": 9,
+    "by_type": {
+      "단선": {
+        "tp": 152,
+        "fp": 6,
+        "fn": 8
+      },
+      "단락": {
+        "tp": 53,
+        "fp": 9,
+        "fn": 46
+      },
+      "마우스바이트": {
+        "tp": 111,
+        "fp": 12,
+        "fn": 12
+      },
+      "돌기": {
+        "tp": 95,
+        "fp": 12,
+        "fn": 6
+      },
+      "잉여 구리": {
+        "tp": 103,
+        "fp": 6,
+        "fn": 0
+      },
+      "핀홀": {
+        "tp": 104,
+        "fp": 10,
+        "fn": 3
+      }
+    }
+  },
+  "test": {
+    "confidence": 0.5,
+    "iou": 0.33,
+    "labeled_defects": 1402,
+    "location_tp": 1253,
+    "location_recall": 0.8937232524964337,
+    "type_location_tp": 1220,
+    "type_location_fp": 150,
+    "type_location_fn": 182,
+    "type_location_recall": 0.8701854493580599,
+    "type_location_precision": 0.8905109489051095,
+    "type_location_f1": 0.8802308802308803,
+    "positive_images": 220,
+    "positive_images_flagged": 220,
+    "template_controls": 55,
+    "template_controls_flagged": 10,
+    "by_type": {
+      "단선": {
+        "tp": 271,
+        "fp": 61,
+        "fn": 16
+      },
+      "단락": {
+        "tp": 140,
+        "fp": 19,
+        "fn": 79
+      },
+      "마우스바이트": {
+        "tp": 215,
+        "fp": 27,
+        "fn": 38
+      },
+      "돌기": {
+        "tp": 182,
+        "fp": 12,
+        "fn": 30
+      },
+      "잉여 구리": {
+        "tp": 209,
+        "fp": 29,
+        "fn": 4
+      },
+      "핀홀": {
+        "tp": 203,
+        "fp": 2,
+        "fn": 15
+      }
+    }
+  },
+  "standard_detection": {
+    "map50": 0.8905334193530742,
+    "map50_95": 0.3163496965913579
+  }
+}

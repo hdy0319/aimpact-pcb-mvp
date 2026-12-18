@@ -51,7 +51,7 @@ function plate(item, variant, overlay = false) {
     return `<button type="button" class="detection-box${y < .08 ? ' inset-label' : ''}${x > .78 ? ' right-label' : ''}" data-signal="${index}" style="${boxStyle(item, signal.box)}" aria-label="${escape(label)} 확대">${state.zoom === 1 ? `<span>${escape(label)}</span>` : ''}</button>`;
   }).join('') : '';
   const marker = region && !showDetection ? `<i class="focus-mark" style="${boxStyle(item, region)}"></i>` : '';
-  const title = variant === 'test' ? '검사 영상' : '기준 영상';
+  const title = variant === 'test' ? '검사 이미지' : '기준 이미지';
   const style = `--ratio:${item.width} / ${item.height};--image-width:${item.width / item.height * 100}cqh`;
   return `<figure class="capture"><div class="plate-holder"><div class="plate" style="${style}"><div class="plate-layer" style="${transform}">
     <img src="${route(item.id)}/image/${variant}" alt="PCB ${title}" draggable="false">
@@ -62,21 +62,21 @@ function plate(item, variant, overlay = false) {
 export function renderViewer() {
   const item = state.item;
   if (!item) {
-    $('#viewer').innerHTML = Section({title: '영상 검토', body: EmptyState({message: '검사 대기열에서 영상을 선택하세요.', icon: 'image'})});
+    $('#viewer').innerHTML = Section({title: '이미지 검토', body: EmptyState({message: '검사 대기열에서 이미지를 선택하세요.', icon: 'image'})});
     return;
   }
   const paired = state.mode === 'compare';
   const source = item.data_source.startsWith('DeepPCB') ? (item.external_id.endsWith('-CTRL') ? 'DeepPCB · 정상 대조군' : 'DeepPCB · 연구 샘플') : item.data_source;
   const selected = Number.isInteger(state.focus) ? item.signals[state.focus] : null;
-  const modes = Tabs({name: 'mode', variant: 'segment', value: state.mode, label: '영상 보기', items: [
-    {value: 'inspect', label: '검사 영상'},
+  const modes = Tabs({name: 'mode', variant: 'segment', value: state.mode, label: '이미지 보기', items: [
+    {value: 'inspect', label: '검사 이미지'},
     {value: 'compare', label: '나란히 비교', disabled: !item.reference_file},
     {value: 'difference', label: '차이 보기', disabled: !item.reference_file}]});
   const tools = `${isDetector(item) ? Button({label: '탐지 박스', icon: 'boxes', variant: 'ghost', size: 'sm', pressed: state.showBoxes, disabled: state.mode === 'difference', attrs: {'data-boxes': ''}}) : ''}
     ${Button({label: `${state.zoom}×`, icon: 'zoom', variant: 'secondary', size: 'sm', attrs: {'data-zoom': '', 'aria-label': `확대 ${state.zoom}배, 눌러서 전환`}})}`;
   const signals = item.signals.length
     ? `<div class="signal-list">${item.signals.slice(0, 20).map((signal, index) => Chip({label: state.classes[signal.type], value: percent(signal.score), icon: 'crosshair', tone: 'detect', pressed: state.focus === index, attrs: {'data-signal': index}})).join('')}</div>${item.signals.length > 20 ? '<p class="muted small">점수 상위 20곳 표시</p>' : ''}`
-    : EmptyState({variant: 'inline', message: item.ai_result === 'WAIT' ? '기준 영상이 없어 후보를 계산하지 않았습니다.' : '검출된 후보가 없습니다.'});
+    : EmptyState({variant: 'inline', message: item.ai_result === 'WAIT' ? '기준 이미지가 없어 후보를 계산하지 않았습니다.' : '검출된 후보가 없습니다.'});
   $('#viewer').innerHTML = Section({title: item.product, subtitle: `${escape(item.external_id)} · ${displayDate(item.inspected_at)}`, variant: 'flush', className: 'viewer-section ui-section--divided',
     actions: Badge({label: source, variant: 'neutral'}),
     body: `<div class="viewer-toolbar">${modes}<div class="viewer-actions">${tools}</div></div>
@@ -91,7 +91,7 @@ export function renderReview() {
     $('#review').innerHTML = Section({title: '판정 검토', body: EmptyState({message: '선택된 검사 기록이 없습니다.'})});
     return;
   }
-  const scoreHelp = item.ai_result === 'WAIT' ? '정렬된 기준 영상 필요' : item.score === null ? '검출 결과 없음' : `AI 신뢰도 ${confidence(item.score)}`;
+  const scoreHelp = item.ai_result === 'WAIT' ? '정렬된 기준 이미지 필요' : item.score === null ? '검출 결과 없음' : `AI 신뢰도 ${confidence(item.score)}`;
   const startingResult = item.final_result || (item.ai_result === 'WAIT' ? '' : item.ai_result);
   const chosen = item.final_types || item.ai_types;
   const progress = item.final_result ? Badge({label: '검토 완료', variant: 'info'}) : Badge({label: needsReview(item) ? '재검토 필요' : '검토 대기', variant: 'wait'});
@@ -111,7 +111,7 @@ export function renderReview() {
       <fieldset id="review-types" ${startingResult !== 'NG' ? 'hidden disabled' : ''}><legend>불량유형</legend><div class="type-choices">${defectClasses().map(([id, name]) =>
         Choice({name: 'kind', value: id, label: name, checked: chosen.includes(id)})).join('')}</div></fieldset>
       ${Field({label: '담당자', required: true, control: Input({name: 'reviewer', placeholder: '담당자 이름', value: item.reviewer === '데모 담당자' ? '' : item.reviewer || '', required: true, maxlength: 60})})}
-      ${Field({label: '검토 메모', optional: true, control: Textarea({name: 'note', rows: 2, maxlength: 500, placeholder: '영상에서 확인한 근거를 기록하세요', value: item.note === '공개 라벨 기반 시연용 검토 기록' ? '' : item.note || ''})})}
+      ${Field({label: '검토 메모', optional: true, control: Textarea({name: 'note', rows: 2, maxlength: 500, placeholder: '이미지에서 확인한 근거를 기록하세요', value: item.note === '공개 라벨 기반 시연용 검토 기록' ? '' : item.note || ''})})}
       ${Button({label: '최종판정 저장', variant: 'primary', type: 'submit', block: true})}
     </form>${history}`});
 }

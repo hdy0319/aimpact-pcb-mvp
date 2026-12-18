@@ -18,6 +18,7 @@ export function renderHistory() {
   $('#view-history').innerHTML = Section({title: '검사 기록 조회', variant: 'flush', className: 'history-section ui-section--divided',
     actions: Button({label: '엑셀 내려받기', icon: 'download', variant: 'secondary', href: '/api/export.xlsx', download: '', attrs: {id: 'export'}}),
     body: `${filters}<p class="table-count" id="history-count"></p>${Table({columns, minWidth: 820, bodyId: 'history-rows', caption: '검사 기록'})}`});
+  if (state.historyType) { $('#filter-type').value = state.historyType; state.historyType = null; }
   historyRows();
 }
 

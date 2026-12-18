@@ -10,7 +10,7 @@
     "reference_file": "12100000_temp.jpg",
     "reported_result": "OK",
     "reported_type": "",
-    "data_source": "DeepPCB 기준 영상 대조군",
+    "data_source": "DeepPCB 기준 이미지 대조군",
     "ground_truth": []
   },
   {
@@ -24,7 +24,7 @@
     "reference_file": "12100001_temp.jpg",
     "reported_result": "NG",
     "reported_type": "",
-    "data_source": "DeepPCB 검사 영상",
+    "data_source": "DeepPCB 검사 이미지",
     "ground_truth": [
       [
         483,
@@ -88,7 +88,7 @@
     "reference_file": "12100002_temp.jpg",
     "reported_result": "NG",
     "reported_type": "",
-    "data_source": "DeepPCB 검사 영상",
+    "data_source": "DeepPCB 검사 이미지",
     "ground_truth": [
       [
         293,
@@ -159,7 +159,7 @@
     "reference_file": "12100003_temp.jpg",
     "reported_result": "NG",
     "reported_type": "",
-    "data_source": "DeepPCB 검사 영상",
+    "data_source": "DeepPCB 검사 이미지",
     "ground_truth": [
       [
         92,
@@ -223,7 +223,7 @@
     "reference_file": "12100004_temp.jpg",
     "reported_result": "OK",
     "reported_type": "",
-    "data_source": "DeepPCB 기준 영상 대조군",
+    "data_source": "DeepPCB 기준 이미지 대조군",
     "ground_truth": []
   },
   {
@@ -237,7 +237,7 @@
     "reference_file": "12100005_temp.jpg",
     "reported_result": "NG",
     "reported_type": "",
-    "data_source": "DeepPCB 검사 영상",
+    "data_source": "DeepPCB 검사 이미지",
     "ground_truth": [
       [
         186,
@@ -308,7 +308,7 @@
     "reference_file": "90100000_temp.jpg",
     "reported_result": "NG",
     "reported_type": "",
-    "data_source": "DeepPCB 검사 영상",
+    "data_source": "DeepPCB 검사 이미지",
     "ground_truth": [
       [
         472,
@@ -365,7 +365,7 @@
     "reference_file": "90100001_temp.jpg",
     "reported_result": "NG",
     "reported_type": "",
-    "data_source": "DeepPCB 검사 영상",
+    "data_source": "DeepPCB 검사 이미지",
     "ground_truth": [
       [
         480,
@@ -429,7 +429,7 @@
     "reference_file": "90100002_temp.jpg",
     "reported_result": "OK",
     "reported_type": "",
-    "data_source": "DeepPCB 기준 영상 대조군",
+    "data_source": "DeepPCB 기준 이미지 대조군",
     "ground_truth": []
   },
   {
@@ -443,7 +443,7 @@
     "reference_file": "90100003_temp.jpg",
     "reported_result": "NG",
     "reported_type": "",
-    "data_source": "DeepPCB 검사 영상",
+    "data_source": "DeepPCB 검사 이미지",
     "ground_truth": [
       [
         424,
@@ -507,7 +507,7 @@
     "reference_file": "90100004_temp.jpg",
     "reported_result": "NG",
     "reported_type": "",
-    "data_source": "DeepPCB 검사 영상",
+    "data_source": "DeepPCB 검사 이미지",
     "ground_truth": [
       [
         219,
@@ -578,7 +578,7 @@
     "reference_file": "90100005_temp.jpg",
     "reported_result": "NG",
     "reported_type": "",
-    "data_source": "DeepPCB 검사 영상",
+    "data_source": "DeepPCB 검사 이미지",
     "ground_truth": [
       [
         530,
