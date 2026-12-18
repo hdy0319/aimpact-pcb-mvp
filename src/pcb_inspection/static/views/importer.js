@@ -2,7 +2,7 @@ import {
   Badge, Button, Card, Checkbox, Dropzone, Field, Icon, Input, Section, Select, Stepper, Table,
   bindDropzone, escape, setButtonLoading, setDropzoneSummary, showToast,
 } from '../components/ui/index.js';
-import {api, loadItems, state} from '../store.js';
+import {api, config, loadItems, state} from '../store.js';
 
 // 검사 기록 일괄 가져오기 (이미지 업로드 page, second tab): 파일 선택 → 열 매핑 → 검증 후 가져오기.
 
@@ -12,7 +12,9 @@ const steps = [
   {label: '열 매핑', description: '공통 항목에 연결'},
   {label: '검증 후 가져오기', description: '행마다 확인'},
 ];
-const hints = {metadata: 'CSV 또는 XLSX · 첫 행은 열 이름', images: '검사 이미지와 기준 이미지를 함께 선택'};
+// YOLO judges a single image, so reference images are optional there; the paired model needs them.
+const hints = {metadata: 'CSV 또는 XLSX · 첫 행은 열 이름',
+  images: config.singleImage ? 'CSV에 적힌 이미지를 모두 선택 · 기준 이미지는 있으면 함께' : '검사 이미지와 기준 이미지를 함께 선택'};
 const wizard = {step: 0, preview: null, done: false};
 let catalog = {templates: [], fields: {}, required: []};
 
@@ -188,7 +190,7 @@ export function mountImporter(root) {
             <datalist id="supplier-options"></datalist>
             <div class="upload-grid">
               ${Dropzone({name: 'metadata', label: '검사 기록 파일', hint: hints.metadata, accept: '.csv,.xlsx', required: true, icon: 'file', size: 'lg'})}
-              ${Dropzone({name: 'images', label: '검사 이미지 · 기준 이미지', hint: hints.images, accept: 'image/png,image/jpeg,image/bmp,image/tiff,.bmp,.tif,.tiff', multiple: true, required: true, icon: 'image', size: 'lg'})}
+              ${Dropzone({name: 'images', label: config.singleImage ? '검사 이미지' : '검사 이미지 · 기준 이미지', hint: hints.images, accept: 'image/png,image/jpeg,image/bmp,image/tiff,.bmp,.tif,.tiff', multiple: true, required: true, icon: 'image', size: 'lg'})}
             </div>
             <div class="form-actions">${Button({label: '다음: 열 매핑', variant: 'primary', iconAfter: 'chevron-right', attrs: {id: 'wizard-preview'}})}</div>
           </div>
