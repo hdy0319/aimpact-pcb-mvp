@@ -210,9 +210,10 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
         artifact = {"version": MODEL_VERSION,
                     "infer": partial(predict, saved["model"], noise_threshold=saved["threshold"])}
     else:
-        from .detector import MODEL_VERSION as DETECTOR_VERSION, YoloDetector
+        from .detector import YoloDetector
 
-        artifact = {"version": DETECTOR_VERSION, "infer": YoloDetector(weights, confidence=confidence)}
+        detector = YoloDetector(weights, confidence=confidence)
+        artifact = {"version": detector.version, "infer": detector}
     cv2.setNumThreads(1)
     app = Flask(__name__)
     app.config.update(MAX_CONTENT_LENGTH=48 * 1024 * 1024, MAX_FORM_PARTS=1100)
@@ -257,7 +258,7 @@ def create_app(database_path: Path, assets: Path, load_demo=True, *, weights=Non
         return render_template("index.html", single_image=weights is not None,
                                model_version=artifact["version"], app_version=app_version)
 
-    card = describe(artifact["version"], assets, weights, confidence)
+    card = describe(artifact["version"], assets, weights, confidence, detector=artifact["infer"] if weights is not None else None)
 
     @app.get("/api/settings")
     def read_settings():

@@ -30,7 +30,7 @@ def _by_type(types: dict) -> list[dict]:
     return [{"id": TYPE_IDS[name], **counts} for name, counts in types.items() if name in TYPE_IDS]
 
 
-def describe(version: str, assets: Path, weights: Path | None, confidence: float) -> dict:
+def describe(version: str, assets: Path, weights: Path | None, confidence: float, detector=None) -> dict:
     if weights is None:
         return _paired(version, assets)
     sha = _sha256(weights)
@@ -40,7 +40,7 @@ def describe(version: str, assets: Path, weights: Path | None, confidence: float
         report = None
     source = ("validation" if report and abs(report["threshold"] - confidence) < 1e-9
               else "manual" if report else "default")
-    card = {"version": version, "mode": "yolo", "method": "YOLO26n 단일 이미지 객체 탐지", "input": "640 × 640",
+    card = {"version": version, "mode": "yolo", "method": f"{detector.architecture} 단일 이미지 객체 탐지", "input": f"{detector.image_size} × {detector.image_size}",
             "device": "CPU", "threshold": confidence, "threshold_source": source, "classes": 6,
             "weights": {"file": weights.name, "sha256": sha, "bytes": weights.stat().st_size},
             "dataset": None, "evaluation": None}

@@ -32,7 +32,7 @@ macOS·Linux에서는 `.\.venv\Scripts\python.exe` 대신 `.venv/bin/python`을 
 
 ## 모델 학습·평가 재현
 
-DeepPCB의 원본 불량 박스와 6종 유형 주석으로 **YOLO26n을 직접 파인튜닝**했습니다. [학습 영상 1,000장](data/splits/train.csv), [검증 영상 112장](data/splits/validation.csv), [테스트 영상 220장](data/splits/test.csv)은 서로 다른 보드 그룹에서 왔습니다. 각 분할에 템플릿 대조군을 추가했습니다. [YOLO 데이터 구조·학습·평가 재현](docs/PCB_DETECTOR.md)
+DeepPCB의 원본 불량 박스와 6종 유형 주석으로 파인튜닝한 **YOLO11n**을 사용합니다. [학습 영상 1,000장](data/splits/train.csv), [검증 영상 112장](data/splits/validation.csv), [테스트 영상 220장](data/splits/test.csv)은 서로 다른 보드 그룹에서 왔습니다. 각 분할에 템플릿 대조군을 추가했습니다. [YOLO 데이터 구조·학습·평가 재현](docs/PCB_DETECTOR.md)
 
 ## 시연 데이터와 모델
 

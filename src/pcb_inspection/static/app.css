@@ -423,6 +423,11 @@ button, input, select, textarea { font: inherit; }
   body[data-fit] #view-model .page-grid--model { min-height: 0; }
   body[data-fit] #view-model .model-wide > .ui-section__body { display: flex; flex-direction: column; overflow: hidden; }
   body[data-fit] #view-model .chart-line { flex: 1; height: auto; min-height: 12rem; }
+  /* 불량 유형별 정확도: the six rows share the panel height evenly (no empty band, no tall last row) */
+  body[data-fit] #view-model .model-types > .ui-section__body { overflow: hidden; }
+  body[data-fit] #view-model .model-types .ui-table { overflow: hidden; }
+  body[data-fit] #view-model .model-types table { height: 100%; }
+  body[data-fit] #view-model .model-types thead tr { height: 2.5rem; }
 
   /* 통계 분석: two rows, half the screen each */
   body[data-fit] #view-analytics { grid-template-rows: minmax(0, 1fr); }
@@ -435,3 +440,5 @@ button, input, select, textarea { font: inherit; }
 /* 모델 관리: no gray helper text — tile labels and values both in ink */
 #view-model .mini-stat span, #view-model .metric-tile span { color: var(--color-ink-secondary); font-size: var(--text-sm); font-weight: 650; }
 #view-model .info-list dd { color: var(--color-ink); font-weight: 600; }
+/* 불량 유형별 정확도: room between the 놓침 count and the 찾은 비율 bar */
+#view-model .model-types th:nth-child(5), #view-model .model-types td:nth-child(5) { padding-left: var(--space-10, 2.5rem); }

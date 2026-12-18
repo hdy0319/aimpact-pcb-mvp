@@ -20,14 +20,14 @@ def main():
     parser.add_argument("--assets", type=Path, default=Path("data/pcb_demo"))
     parser.add_argument("--empty", action="store_true", help="Skip demonstration records for a new database")
     parser.add_argument("--detector", choices=("yolo", "paired"), default="yolo")
-    parser.add_argument("--weights", type=Path, help="Defaults to outputs/detector/pcb_yolo26n, then models/pcb_yolo26n")
+    parser.add_argument("--weights", type=Path, help="Defaults to outputs/detector/pcb_yolo11n, then models/pcb_yolo11n")
     parser.add_argument("--confidence", type=float, help="Override the confidence threshold selected on validation")
     args = parser.parse_args()
 
     assets_path = ROOT / args.assets
     if args.weights is None:
-        trained = Path("outputs/detector/pcb_yolo26n/weights/best.pt")
-        args.weights = trained if (ROOT / trained).is_file() else Path("models/pcb_yolo26n/weights/best.pt")
+        trained = Path("outputs/detector/pcb_yolo11n/weights/best.pt")
+        args.weights = trained if (ROOT / trained).is_file() else Path("models/pcb_yolo11n/weights/best.pt")
     weights = ROOT / args.weights if args.detector == "yolo" else None
     if weights is not None and not weights.is_file():
         parser.error("PCB detector weights are missing. Follow docs/PCB_DETECTOR.md to train the model.")
