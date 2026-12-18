@@ -22,7 +22,7 @@ const views = {
   types: {title: '불량 유형 관리', description: '모델이 구분하는 결함 유형의 정의와 발생 현황을 보고, 화면에 표시할 이름을 관리합니다.', render: renderTypes},
   model: {title: '모델 관리', description: '지금 쓰는 AI 모델의 정보, 테스트 성능, 이 서버에서의 운영 현황을 확인합니다.', render: renderModel},
   data: {title: '데이터 관리', description: '저장된 검사 기록을 찾아보고 정리하며, 협력사별 현황과 백업을 관리합니다.', render: renderData},
-  settings: {title: '설정', description: '판정 기준과 화면 표시 방식을 정하고, 데이터를 백업하거나 초기화합니다.', render: renderSettings},
+  settings: {title: '설정', description: '판정 기준과 화면 표시 방식을 정하고, 데이터를 백업하거나 초기화합니다.', render: renderSettings, hideActions: true},
 };
 
 const navItems = () => [
