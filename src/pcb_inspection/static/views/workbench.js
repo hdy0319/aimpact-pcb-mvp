@@ -77,7 +77,7 @@ export function renderViewer() {
     ${Button({label: `${state.zoom}×`, icon: 'zoom', variant: 'secondary', size: 'sm', attrs: {'data-zoom': '', 'aria-label': `확대 ${state.zoom}배, 눌러서 전환`}})}`;
   const signals = item.signals.length
     ? `<div class="signal-list">${item.signals.slice(0, 20).map((signal, index) => Chip({label: state.classes[signal.type], value: percent(signal.score), icon: 'crosshair', tone: 'detect', pressed: state.focus === index, attrs: {'data-signal': index}})).join('')}</div>${item.signals.length > 20 ? '<p class="muted small">점수 상위 20곳 표시</p>' : ''}`
-    : EmptyState({variant: 'inline', message: item.ai_result === 'WAIT' ? '기준 이미지가 없어 후보를 계산하지 않았습니다.' : '검출된 후보가 없습니다.'});
+    : EmptyState({variant: 'inline', message: item.ai_result === 'WAIT' ? 'AI가 판정하지 못한 이미지입니다.' : '검출된 결함이 없습니다.'});
   $('#viewer').innerHTML = Section({title: item.product, subtitle: `${escape(item.external_id)} · ${displayDate(item.inspected_at)}`, variant: 'flush', className: 'viewer-section ui-section--divided',
     actions: Badge({label: source, variant: 'neutral'}),
     body: `<div class="viewer-toolbar">${modes}<div class="viewer-actions">${tools}</div></div>
@@ -92,7 +92,7 @@ export function renderReview() {
     $('#review').innerHTML = Section({title: '최종 판정', body: EmptyState({message: '선택된 검사 기록이 없습니다.'})});
     return;
   }
-  const scoreHelp = item.ai_result === 'WAIT' ? '정렬된 기준 이미지 필요' : item.score === null ? '검출 결과 없음' : `AI 신뢰도 ${confidence(item.score)}`;
+  const scoreHelp = item.ai_result === 'WAIT' ? 'AI 판정 없음' : item.score === null ? '검출 결과 없음' : `AI 신뢰도 ${confidence(item.score)}`;
   const startingResult = item.final_result || (item.ai_result === 'WAIT' ? '' : item.ai_result);
   const chosen = item.final_types || item.ai_types;
   const auto = isAutoConfirmed(item);

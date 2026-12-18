@@ -104,21 +104,22 @@ def auto_confirm():
 
 
 def reanalyze_stale(artifact):
-    """Re-run the current model on records an older model judged and no person has reviewed yet.
+    """Re-run the current model on records an older model judged and no person has reviewed yet,
+    and on every record an older model could not judge at all (WAIT), reviewed or not.
 
     Switching from the 기준 이미지 비교 model to YOLO would otherwise leave single-image uploads stuck
     at 판정 보류, and re-uploading the same file only reopens that record. Automatic confirmations made
     from the old model's output are dropped first; human reviews are never touched.
     """
     rows = db().execute("""SELECT id, test_image, reference_image, roi FROM inspections i
-        WHERE model_version != ? AND NOT EXISTS (
-          SELECT 1 FROM reviews r WHERE r.inspection_id = i.id AND r.reviewer != ?)""",
+        WHERE model_version != ? AND (ai_result = 'WAIT' OR NOT EXISTS (
+          SELECT 1 FROM reviews r WHERE r.inspection_id = i.id AND r.reviewer != ?))""",
         (artifact["version"], AUTO_REVIEWER)).fetchall()
     for row in rows:
         test = read_image(row["test_image"])
         reference = read_image(row["reference_image"]) if row["reference_image"] is not None else None
         ai = artifact["infer"](test, reference, json.loads(row["roi"]) if row["roi"] else None)
-        db().execute("DELETE FROM reviews WHERE inspection_id=?", (row["id"],))
+        db().execute("DELETE FROM reviews WHERE inspection_id=? AND reviewer=?", (row["id"], AUTO_REVIEWER))
         db().execute("UPDATE inspections SET ai_result=?, ai_types=?, score=?, signals=?, ms=?, model_version=? WHERE id=?",
                      (ai["result"], json.dumps(ai["types"]), ai["score"], json.dumps(ai["signals"]), ai["ms"], artifact["version"], row["id"]))
     return len(rows)
