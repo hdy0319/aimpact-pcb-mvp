@@ -1,5 +1,5 @@
 import {
-  Badge, Button, Card, Dropzone, EmptyState, Section, Table, Tabs, bindDropzone, escape, setDropzoneSummary, showToast,
+  Badge, Button, Card, Dropzone, Section, Table, Tabs, bindDropzone, escape, setDropzoneSummary, showToast,
 } from '../components/ui/index.js';
 import {mountImporter, refreshImporter} from './importer.js';
 import {api, badgeVariant, confidence, config, displayDate, labels, loadItems, route, state, typeNames} from '../store.js';
@@ -48,7 +48,9 @@ function renderQueue() {
       <span class="thumb thumb--lg"><img src="${entry.preview}" alt="" onerror="this.hidden=true"></span>
       <span class="upload-item__name"><b>${escape(entry.test.name)}</b><small>${size(entry.test.size)}</small></span>
       ${statusBadge(entry)}${detail}<span class="upload-item__action">${action}</span></li>`;
-  }).join('')}</ul>` : EmptyState({message: '검사할 이미지를 위 영역에 끌어다 놓거나 선택하세요.', icon: 'image'});
+  }).join('')}</ul>` : '';
+  // Nothing picked yet: no second hint under the drop area — the drop area itself grows to fill the card.
+  document.querySelector('#view-upload .upload-main').classList.toggle('is-empty', !queue.length);
   const start = $('#upload-start');
   start.disabled = running || !counts.ready;
   start.querySelector('.ui-button__label').textContent = running ? '검사 중…' : `검사 시작${counts.ready ? ` (${counts.ready}건)` : ''}`;
